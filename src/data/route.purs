@@ -102,6 +102,7 @@ data EncounterPath
   = EditEnc Name
   | CreateEnc
   | ViewEnc Name
+  | CombatEnc Name
 
 derive instance Generic EncounterPath _
 derive instance Eq EncounterPath
@@ -111,6 +112,7 @@ encounterPath = sum
   { "EditEnc": "edit" / name segment
   , "CreateEnc": "create" / noArgs
   , "ViewEnc": name segment
+  , "CombatEnc": "combat" / name segment
   }
 
 _ViewEnc :: Prism' EncounterPath Name
