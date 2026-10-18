@@ -12,6 +12,7 @@ module ToA.Data.Icon.Encounter
   , _alias
   , _state
   , _faction
+  , _variant
   , _template
 
   , FoeState(..)
@@ -37,7 +38,7 @@ import Data.Array (length)
 import Data.Either (Either(..))
 import Data.Filterable (partition)
 import Data.Function (on)
-import Data.Lens ((^.), (^?), is, view, filtered, folded, _Just)
+import Data.Lens ((^.), (^?), elemOf, is, view, filtered, folded, _Just)
 import Data.Lens.Common (simple)
 import Data.Lens.Iso.Newtype (_Newtype)
 import Data.Lens.Lens (Lens', lens', lensStore)
@@ -60,8 +61,8 @@ import ToA.Data.Icon (_foes, _foeClasses) as I
 import ToA.Data.Icon.Class (_class)
 import ToA.Data.Icon.Name (class Named, Name(..), jsonName, _name)
 
-import ToA.Data.Icon.Foe.Job (_Legend, _Mob, _hp, _members) as J
-import ToA.Data.Icon.Foe.Class (_hp) as C
+import ToA.Data.Icon.Foe.Job (_Mob, _hp, _members) as J
+import ToA.Data.Icon.Foe.Class (_Multiple, _Scaled, _hp, _members) as C
 
 import ToA.Util.Optic ((#~), key)
 
@@ -130,6 +131,7 @@ type FoeEntryData =
   { name :: Name
   , alias :: Maybe String
   , faction :: Maybe Name
+  , variant :: Maybe Name
   , template :: Maybe Name
   , state :: Array FoeState
   }
@@ -164,6 +166,13 @@ _faction = lens' case _ of
   Reserve f -> map Reserve <$> lensStore k f
   where
   k = key @"faction"
+
+_variant :: Lens' FoeEntry (Maybe Name)
+_variant = lens' case _ of
+  Active f -> map Active <$> lensStore k f
+  Reserve f -> map Reserve <$> lensStore k f
+  where
+  k = key @"variant"
 
 _template :: Lens' FoeEntry (Maybe Name)
 _template = lens' case _ of
@@ -209,6 +218,7 @@ jsonFoeEntry = CJC.taggedSum "FoeEntry" printTag parseTag dec enc
     { name: jsonName
     , alias: CJC.maybe CJ.string
     , faction: CJC.maybe jsonName
+    , variant: CJC.maybe jsonName
     , template: CJC.maybe jsonName
     , state: CJ.array jsonFoeState
     }
@@ -248,6 +258,7 @@ serialiseFoeEntry e =
     <> (show (length $ e ^. _state) <> "x ")
     <> (e # _template <. _Just <. _Newtype #~ \t -> "{" <> t <> "} ")
     <> (e # _faction <. _Just <. _Newtype #~ \f -> "[" <> f <> "] ")
+    <> (e # _variant <. _Just <. _Newtype #~ \v -> "(" <> v <> ") ")
     <> (e ^. _name <. _Newtype)
     <> (e # _alias <. _Just #~ (" | " <> _))
 
@@ -282,26 +293,31 @@ foeEntryP icon players term = do
   faction <- map (Name <<< fst) <$> optionMaybe
     (char '[' *> skipSpaces *> anyTill (skipSpaces *> char ']'))
   skipSpaces
+  variant <- map (Name <<< fst) <$> optionMaybe
+    (char '(' *> skipSpaces *> anyTill (skipSpaces *> char ')'))
+  skipSpaces
   name <- Name <<< fst <$> anyTill
     (term <|> skipSpaces *> lookAhead (void (char '|')))
   alias <- map fst <$> optionMaybe (char '|' *> skipSpaces *> anyTill term)
 
   foe <- liftMaybe (\_ -> "Invalid foe: " <> name ^. simple _Newtype) $ icon ^?
-    (I._foes <. folded <. filtered (view _name >>> eq name))
+    (I._foes <. folded <. filtered (_name `elemOf` name))
   let
-    classHp = icon ^?
-      I._foeClasses <. folded <. filtered (view _name >>> eq (foe ^. _class))
-        <. C._hp
-    hp_ = foe ^. J._hp <|> classHp
-    hp = fromMaybe 0 $ if foe # is J._Legend then hp_ * pure 4 else hp_
+    cls = icon ^?
+      I._foeClasses <. folded <. filtered (_name `elemOf` (foe ^. _class))
+    hp_ = foe ^. J._hp <|> cls ^? _Just <. C._hp
+    hp = fromMaybe 0 $
+      if cls # is (_Just <. C._Scaled) then hp_ * pure players else hp_
 
     emptyState = { hp, vigor: 0, status: empty, mark: empty }
-    single = foe ^? J._Mob <. J._members # maybe
-      (FoeState emptyState)
-      (MobState <<< power [ emptyState ] <<< (players * _))
+    single = (foe ^? J._Mob <. J._members)
+      <|> (cls ^? _Just <. C._Multiple <. C._members)
+      # maybe
+          (FoeState emptyState)
+          (MobState <<< power [ emptyState ] <<< (players * _))
     state = power [ single ] count
 
-  pure { name, alias, faction, template, state }
+  pure { name, alias, faction, variant, template, state }
 
 encounterParser :: Icon -> Parser String Encounter
 encounterParser icon = do

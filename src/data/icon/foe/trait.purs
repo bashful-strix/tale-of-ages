@@ -6,15 +6,26 @@ module ToA.Data.Icon.Foe.Trait
 
 import ToA.Prelude
 
-import Data.Lens.Lens (lens', lensStore)
+import Data.Lens ((^.), lens', lensStore)
 import Data.Lens.Prism (Prism', prism')
 import Data.Maybe (Maybe(..))
 
+import ToA.Data.Icon.Name (class Named, _name)
 import ToA.Data.Icon.Trait (class Traited, Trait)
 
 data FoeTrait
   = FoeTrait Trait
   | RoundAction Trait
+
+instance Eq FoeTrait where
+  eq (FoeTrait a) (FoeTrait b) = a ^. _name == b ^. _name
+  eq (RoundAction a) (RoundAction b) = a ^. _name == b ^. _name
+  eq _ _ = false
+
+instance Named FoeTrait where
+  _name = lens' case _ of
+    FoeTrait t -> map FoeTrait <$> lensStore _name t
+    RoundAction a -> map RoundAction <$> lensStore _name a
 
 instance Traited FoeTrait Trait where
   _trait = lens' case _ of

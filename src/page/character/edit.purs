@@ -7,14 +7,14 @@ import ToA.Prelude
 import CSS (color)
 
 import Data.Array ((..), cons, deleteAt, elem, intersperse)
+import Data.Bifoldable (bifoldMap)
 import Data.Codec (decode, encode)
 import Data.Either (Either(..), hush, isLeft)
 import Data.Filterable (filter, partitionMap)
 import Data.Foldable (all, foldMap, intercalate)
 import Data.Int (fromString)
 import Data.Lens
-  ( Lens'
-  , (^.)
+  ( (^.)
   , (^?)
   , (%~)
   , (%=)
@@ -40,7 +40,7 @@ import Data.Lens.Common (simple)
 import Data.Lens.Index (ix)
 import Data.Lens.Indexed (itraversed)
 import Data.Lens.Iso.Newtype (_Newtype)
-import Data.Map (Map, empty, fromFoldable, lookup, member)
+import Data.Map (empty, fromFoldable, lookup, member)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing)
 import Data.Monoid (guard)
 import Data.Tuple (fst)
@@ -64,7 +64,6 @@ import ToA.Capability.Navigate (class Navigate, navigate)
 import ToA.Data.Route (Route(..), CharacterPath(..))
 import ToA.Data.Store (Store, StoreAction)
 
-import ToA.Data.Icon (Icon)
 import ToA.Data.Icon.Character
   ( Character(..)
   , State(..)
@@ -135,54 +134,6 @@ emptyTextChar = Character
       }
   }
 
-type VisualState =
-  { name :: String
-  , level :: Level
-  , jobs :: Map Name JobLevel
-  , primary :: Maybe Name
-  , talents :: Array Id
-  , abilities :: Array (Name /\ Boolean)
-  }
-
-_vName :: Lens' VisualState String
-_vName = key @"name"
-
-_vLevel :: Lens' VisualState Level
-_vLevel = key @"level"
-
-_vJobs :: Lens' VisualState (Map Name JobLevel)
-_vJobs = key @"jobs"
-
-_vPrimary :: Lens' VisualState (Maybe Name)
-_vPrimary = key @"primary"
-
-_vTalents :: Lens' VisualState (Array Id)
-_vTalents = key @"talents"
-
-_vAbilities :: Lens' VisualState (Array (Name /\ Boolean))
-_vAbilities = key @"abilities"
-
-type PageState =
-  { icon :: Icon
-  , mode :: Mode
-  , pathChar :: Maybe Character
-  , pre :: Maybe Preview
-  , visual :: VisualState
-  , text :: String
-  }
-
-_mode :: Lens' PageState Mode
-_mode = key @"mode"
-
-_pre :: Lens' PageState (Maybe Preview)
-_pre = key @"pre"
-
-_visual :: Lens' PageState VisualState
-_visual = key @"visual"
-
-_text :: Lens' PageState String
-_text = key @"text"
-
 data Action
   = Receive (Connected Store (Maybe Name))
   | Navigate Route (Maybe MouseEvent)
@@ -238,11 +189,23 @@ editCharacterPage =
           , talents: pathChar ^. _Just <. _build <. _talents
           , abilities: pathChar ^. _Just <. _build <. _abilities
               <. takeBoth _active _inactive
-              <. to \(a /\ i) -> ((_ /\ true) <$> a) <> ((_ /\ false) <$> i)
+              <. to (bifoldMap (map (_ /\ true)) (map (_ /\ false)))
           }
       , text: encode (stringCharacter context.icon)
           $ fromMaybe emptyTextChar pathChar
       }
+
+  _mode = key @"mode"
+  _pre = key @"pre"
+  _visual = key @"visual"
+  _text = key @"text"
+
+  _vName = key @"name"
+  _vLevel = key @"level"
+  _vJobs = key @"jobs"
+  _vPrimary = key @"primary"
+  _vTalents = key @"talents"
+  _vAbilities = key @"abilities"
 
   act = case _ of
     Receive update -> H.put $ deriveState update
@@ -265,17 +228,19 @@ editCharacterPage =
     NewJob ->
       _visual <. _vJobs <. at (Name "") ?= I
     SetJobName name level newName ->
-      _visual %= \v -> v
-        # _vJobs <. at name .~ Nothing
-        # _vJobs <. at (Name newName) ?~ level
-        # _vPrimary %~ \p -> if all (eq name) p then Just (Name newName) else p
+      _visual %= \v ->
+        v # (_vJobs <. at name .~ Nothing)
+          # (_vJobs <. at (Name newName) ?~ level)
+          # _vPrimary %~ \p ->
+          if all (eq name) p then Just (Name newName) else p
     SetJobLevel name levelStr ->
       decode stringJobLevel levelStr # hush # foldMap \level ->
         _visual <. _vJobs <. at name ?= level
     RemoveJob name ->
-      _visual %= \v -> v
-        # _vJobs <. at name .~ Nothing
-        # _vPrimary %~ \p -> if all (eq name) p then Nothing else p
+      _visual %= \v ->
+        v # (_vJobs <. at name .~ Nothing)
+          # _vPrimary %~ \p ->
+          if all (eq name) p then Nothing else p
 
     NewTalent ->
       _visual <. _vTalents <>= [ Id "" ]
@@ -308,7 +273,7 @@ editCharacterPage =
     let
       partitionedAbilities = abilities
         # partitionMap
-          (\(a /\ isActive) -> if isActive then Right a else Left a)
+            (\(a /\ isActive) -> if isActive then Right a else Left a)
         >>> \{ left, right } -> { active: right, inactive: left }
       activeAbilities = partitionedAbilities.active
       inactiveAbilities = partitionedAbilities.inactive
@@ -317,20 +282,19 @@ editCharacterPage =
       charClasses = icon.classes # filter
         (view _name >>> elem ~$ (charJobs ^:: traversed <. _class))
       charTalents = icon.talents # filter
-        (view _id >>> elem ~$ (charJobs ^:: traversed <. J._talents <. traversed))
+        ( view _id >>> elem ~$
+            (charJobs ^:: traversed <. J._talents <. traversed)
+        )
       charAbilities = icon.abilities # filter
         ( view _name >>> elem ~$
-            ( charClasses ^. traversed <. _apprentice
-                <> charJobs
-                ^:: traversed
-                <. J._abilities
-                <. traversed
-                <. _2
+            ( (charClasses ^. traversed <. _apprentice) <>
+                (charJobs ^:: traversed <. J._abilities <. traversed <. _2)
             )
         )
 
-      previewJobs = icon.jobs # foldMap \j -> pure $
-        HD.div [] $
+      previewJobs = icon.jobs # foldMap \j -> pure
+        $ HD.div []
+        $
           [ HD.div
               [ css [ "font-bold" ]
               , style $ fromMaybe (pure unit) $ color <$> icon.colours
@@ -339,9 +303,11 @@ editCharacterPage =
                     <. _value
               ]
               [ HD.text $ j ^. _name <. _Newtype ]
-          ] <>
-            (icon.traits # traversed <. filtered (_name `elemOf` (j ^. _trait))
-              #~ pure <<< renderTrait icon)
+          ]
+        <>
+          ( icon.traits # traversed <. filtered (_name `elemOf` (j ^. _trait))
+              #~ (pure <<< renderTrait icon)
+          )
       previewTalents = charTalents # foldMap (pure <<< renderTalent icon)
       previewAbilities = charAbilities # foldMap (pure <<< renderAbility icon)
 
@@ -445,9 +411,9 @@ editCharacterPage =
                     , HP.name "Level"
                     , HE.onValueChange SetLevel
                     ] $ (L.toInt bottom .. L.toInt top) <#> \l ->
-                      HD.option
-                        [ HP.value $ show l ]
-                        [ HD.text $ show l ]
+                    HD.option
+                      [ HP.value $ show l ]
+                      [ HD.text $ show l ]
                 ]
 
             , HD.fieldset
@@ -541,8 +507,9 @@ editCharacterPage =
                               SetPreview $ pure PreviewTalents
                           , HE.onFocus \_ -> SetPreview $ pure PreviewTalents
                           , HE.onValueChange $ SetTalents i
-                          ] $
-                          intersperse hr $
+                          ]
+                          $ intersperse hr
+                          $
                             ( HD.option
                                 [ HP.value "" ]
                                 [ HD.text "-- Select talent --" ]
@@ -617,7 +584,9 @@ editCharacterPage =
                                             <. traversed
                                             <. filtered
                                               ( preview _1 >>>
-                                                  (_ <= lookup (j ^. _name) jobs)
+                                                  ( _ <= lookup (j ^. _name)
+                                                      jobs
+                                                  )
                                               )
                                             <. _2
                                         )
@@ -627,7 +596,8 @@ editCharacterPage =
                                     [ HP.value $ a ^. _name <. _Newtype
                                     , HP.selected $ n == a ^. _name
                                     , HP.disabled
-                                        $ elem (a ^. _name) <<< map fst
+                                        $ elem (a ^. _name)
+                                        <<< map fst
                                         $ abilities
                                     ]
                                     [ HD.text $ a ^. _name <. _Newtype ]
@@ -647,7 +617,8 @@ editCharacterPage =
                                     [ HP.value $ a ^. _name <. _Newtype
                                     , HP.selected $ n == a ^. _name
                                     , HP.disabled
-                                        $ elem (a ^. _name) <<< map fst
+                                        $ elem (a ^. _name)
+                                        <<< map fst
                                         $ abilities
                                     ]
                                     [ HD.text $ a ^. _name <. _Newtype ]
@@ -696,8 +667,9 @@ editCharacterPage =
                       [ HD.text "Active" ]
                   ]
                 , activeAbilities # traversed #~ \n ->
-                    icon.abilities # traversed <. filtered (_name `elemOf` n) #~
-                      pure <<< renderAbility icon
+                    icon.abilities # traversed <. filtered (_name `elemOf` n)
+                      #~ pure
+                      <<< renderAbility icon
                 ]
 
             , HD.div [ css [ "my-4" ] ] [ hr ]
@@ -715,8 +687,9 @@ editCharacterPage =
                       [ HD.text "Inactive" ]
                   ]
                 , inactiveAbilities # traversed #~ \n ->
-                    icon.abilities # traversed <. filtered (_name `elemOf` n) #~
-                      pure <<< renderAbility icon
+                    icon.abilities # traversed <. filtered (_name `elemOf` n)
+                      #~ pure
+                      <<< renderAbility icon
                 ]
             ]
         ]

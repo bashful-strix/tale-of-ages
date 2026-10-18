@@ -21,7 +21,7 @@ import Web.UIEvent.MouseEvent (MouseEvent)
 
 import ToA.Capability.Navigate (class Navigate, navigate)
 import ToA.Capability.Theme (class Theme, saveTheme)
-import ToA.Data.Route (Route(..), JobPath(..), routeCodec)
+import ToA.Data.Route (Route(..), FoePath(..), JobPath(..), routeCodec)
 import ToA.Data.Store (Store, StoreAction)
 import ToA.Data.Theme (Theme(..), themeCodec)
 
@@ -74,7 +74,8 @@ titleBar =
               [ css [ "flex", "h-full" ] ]
               $
                 [ "ToA" /\ "icon-[game-icons--black-book]" /\ Home
-                , "Jobs" /\ "icon-[game-icons--sverd-i-fjell]" /\ Jobs None
+                , "Jobs" /\ "icon-[game-icons--sverd-i-fjell]" /\ Jobs NoJob
+                , "Foes" /\ "icon-[game-icons--brute]" /\ Foes NoFoe
                 , "Characters" /\ "icon-[game-icons--archive-register]" /\
                     Characters Nothing
                 , "Encounters" /\ "icon-[game-icons--guarded-tower]" /\

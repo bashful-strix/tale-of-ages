@@ -9,11 +9,12 @@ module ToA.Capability.Log
 
 import ToA.Prelude
 
+import Control.Monad.Reader (ask)
+
 import Effect.Class (liftEffect)
 import Effect.Console as Console
 
 import Halogen (HalogenM, lift)
-import Halogen.Store.Monad (getStore)
 
 import ToA.ToAM (ToAM)
 import ToA.Data.Log (Level(..))
@@ -35,7 +36,7 @@ debug = log Debug
 
 instance Log ToAM where
   log lvl msg = do
-    { logLevel } <- getStore
+    { logLevel } <- ask
     when
       (lvl >= logLevel)
       $ liftEffect

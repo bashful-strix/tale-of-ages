@@ -6,12 +6,13 @@ import ToA.Prelude
 
 import CSS (backgroundColor)
 
-import Data.Array (length, nubBy)
+import Data.Array (elem, length, nubBy, singleton)
 import Data.Foldable (foldMap)
 import Data.Function (on)
 import Data.Lens
   ( (^.)
   , (^?)
+  , elemOf
   , preview
   , sumOf
   , view
@@ -28,6 +29,7 @@ import Data.Lens
   )
 import Data.Lens.At (at)
 import Data.Lens.Iso.Newtype (_Newtype)
+import Data.Lens.Traversal (both)
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Monoid (guard)
 
@@ -70,18 +72,19 @@ import ToA.Data.Icon.Encounter
   ) as E
 import ToA.Data.Icon.Name (Name(..), _name)
 
-import ToA.Data.Icon.Foe.Class (_hp) as C
+import ToA.Data.Icon.Foe.Class (_Scaled, _hp) as C
+import ToA.Data.Icon.Foe.Faction (_encounter, _mechanic) as F
 import ToA.Data.Icon.Foe.Job (FoeJob(..))
-import ToA.Data.Icon.Foe.Job (_Legend, _hp) as J
+import ToA.Data.Icon.Foe.Job (_faction, _hp) as J
 
-import ToA.Component.Encounter (exportEncounter, renderFoeEntry)
+import ToA.Component.Encounter (exportEncounter, renderFoeEntry, renderTrait)
 import ToA.Util.Html (css, hr)
 import ToA.Util.Optic ((^::), (#~))
 import ToA.Util.Style as S
 
 foeByName :: Icon -> Name -> Maybe FoeJob
 foeByName icon_ name =
-  icon_ ^? I._foes <. folded <. filtered (view _name >>> eq name)
+  icon_ ^? I._foes <. folded <. filtered (_name `elemOf` name)
 
 data Action
   = Receive (Connected Store Name)
@@ -239,6 +242,31 @@ viewEncounterPage =
                       ]
                   ]
 
+                , [ hr ]
+
+                , let
+                    ef =
+                      entries
+                        ^. folded
+                          <. takeBoth
+                            (_1 <. E._faction <. _Just <. to singleton)
+                            (_2 <. _Just <. J._faction <. to singleton)
+                          <. both
+                    em =
+                      icon.factions
+                        ^. folded
+                          <. filtered (view _name >>> elem ~$ ef)
+                          <. F._mechanic
+                          <. F._encounter
+                  in
+                    guard (length em > 0) $
+                      [ HD.h3
+                          [ css [ "font-bold" ] ]
+                          [ HD.text "Faction Mechanics" ]
+                      , HD.div [] $ renderTrait icon <$> em
+                      , hr
+                      ]
+
                 , guard (enc # has (_Just <. E._notes <. folded)) $
                     [ HD.h3 [ css [ "font-bold" ] ] [ HD.text "Notes" ]
                     , HD.div [] [ HD.text $ enc ^. _Just <. E._notes <. folded ]
@@ -303,17 +331,9 @@ viewEncounterPage =
     in
       fe # E._state <. traversed #~ \_ -> pure $
         HD.div
-          [ css [ "bg-stone-200", "dark:bg-stone-800" ] ]
+          [ css S.surface ]
           [ HD.div
-              [ css
-                  [ "flex"
-                  , "flex-wrap"
-                  , "justify-between"
-                  , "bg-stone-400"
-                  , "text-stone-800"
-                  , "dark:bg-stone-700"
-                  , "dark:text-stone-300"
-                  ]
+              [ css $ S.surfaceBar <> [ "flex", "flex-wrap", "justify-between" ]
               ] $ join
               [ [ HD.div
                     [ css [ "flex", "items-center", "gap-x-1" ] ] $ join
@@ -392,7 +412,7 @@ viewEncounterPage =
                           max_ = (foe ^? _Just <. J._hp <. _Just)
                             <|> (cls ^? _Just <. C._hp)
                           max =
-                            if foe # has (_Just <. J._Legend) then max_ *
+                            if cls # has (_Just <. C._Scaled) then max_ *
                               (enc ^? E._players)
                             else max_
                         in

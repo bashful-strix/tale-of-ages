@@ -139,12 +139,8 @@ combatCharacterPage =
 
     SetPowerDieName name n newName -> H.gets _.char >>= foldMap \char ->
       saveChar $ char
-        # _currentPowerDice
-        <. at name
-        .~ Nothing
-          # _currentPowerDice
-          <. at newName
-        ?~ n
+        # (_currentPowerDice <. at name .~ Nothing)
+        # (_currentPowerDice <. at newName ?~ n)
     SetPowerDieValue name n -> H.gets _.char >>= foldMap \char ->
       saveChar $ char # _currentPowerDice <. at name ?~ n
     NewPowerDie -> H.gets _.char >>= foldMap \char ->

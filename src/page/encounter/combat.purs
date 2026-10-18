@@ -6,7 +6,7 @@ import ToA.Prelude
 
 import CSS (backgroundColor)
 
-import Data.Array ((..), deleteAt, intersperse, length, nubBy)
+import Data.Array ((..), deleteAt, elem, intersperse, length, nubBy, singleton)
 import Data.Foldable (fold, foldMap)
 import Data.Function (on)
 import Data.FunctorWithIndex (mapWithIndex)
@@ -35,6 +35,7 @@ import Data.Lens.Common (simple)
 import Data.Lens.Index (ix)
 import Data.Lens.Indexed (itraversed)
 import Data.Lens.Iso.Newtype (_Newtype)
+import Data.Lens.Traversal (both)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing)
 import Data.Map (empty)
 import Data.Monoid (guard)
@@ -91,11 +92,18 @@ import ToA.Data.Icon.Keyword
   )
 import ToA.Data.Icon.Name (Name(..), _name)
 
-import ToA.Data.Icon.Foe.Class (_hp, _maxVigor) as C
+import ToA.Data.Icon.Foe.Class (_Multiple, _Scaled, _hp, _maxVigor, _members) as C
+import ToA.Data.Icon.Foe.Faction (_encounter, _mechanic) as F
 import ToA.Data.Icon.Foe.Job (FoeJob)
-import ToA.Data.Icon.Foe.Job (_Legend, _Mob, _hp, _maxVigor, _members) as J
+import ToA.Data.Icon.Foe.Job
+  ( _Mob
+  , _faction
+  , _hp
+  , _maxVigor
+  , _members
+  ) as J
 
-import ToA.Component.Encounter (renderFoeEntry)
+import ToA.Component.Encounter (renderFoeEntry, renderTrait)
 import ToA.Util.Html (css, hr)
 import ToA.Util.Optic ((^::), (#~), (#@~))
 import ToA.Util.Style as S
@@ -270,7 +278,30 @@ combatEncounterPage =
                     , "gap-2"
                     ]
                 ] $ join
-                [ guard (enc # has (_Just <. E._notes <. folded)) $
+                [ let
+                    ef =
+                      entries
+                        ^. folded
+                          <. takeBoth
+                            (_1 <. E._faction <. _Just <. to singleton)
+                            (_2 <. _Just <. J._faction <. to singleton)
+                          <. both
+                    em =
+                      icon.factions
+                        ^. folded
+                          <. filtered (view _name >>> elem ~$ ef)
+                          <. F._mechanic
+                          <. F._encounter
+                  in
+                    guard (length em > 0) $
+                      [ HD.h3
+                          [ css [ "font-bold" ] ]
+                          [ HD.text "Faction Mechanics" ]
+                      , HD.div [] $ renderTrait icon <$> em
+                      , hr
+                      ]
+
+                , guard (enc # has (_Just <. E._notes <. folded)) $
                     [ HD.h3 [ css [ "font-bold" ] ] [ HD.text "Notes" ]
                     , HD.div [] [ HD.text $ enc ^. _Just <. E._notes <. folded ]
                     , hr
@@ -334,17 +365,9 @@ combatEncounterPage =
     in
       fe # E._state <. itraversed #@~ \j state -> pure $
         HD.div
-          [ css [ "bg-stone-200", "dark:bg-stone-800" ] ]
+          [ css S.surface ]
           [ HD.div
-              [ css
-                  [ "flex"
-                  , "flex-wrap"
-                  , "justify-between"
-                  , "bg-stone-400"
-                  , "text-stone-800"
-                  , "dark:bg-stone-700"
-                  , "dark:text-stone-300"
-                  ]
+              [ css $ S.surfaceBar <> [ "flex", "flex-wrap", "justify-between" ]
               ] $ join
               [ [ HD.div
                     [ css [ "flex", "items-center", "gap-x-1" ] ] $ join
@@ -418,7 +441,9 @@ combatEncounterPage =
                       , let
                           total = length mobStates
                           members =
-                            (foe ^? _Just <. J._Mob <. J._members)
+                            ( (foe ^? _Just <. J._Mob <. J._members) <|>
+                                (cls ^? _Just <. C._Multiple <. C._members)
+                            )
                               * (enc ^? E._players)
                           maxHp = fromMaybe 0
                             $ (foe ^? _Just <. J._hp <. _Just)
@@ -480,7 +505,7 @@ combatEncounterPage =
             max_ = (foe ^? _Just <. J._hp <. _Just)
               <|> (cls ^? _Just <. C._hp)
             max =
-              if foe # has (_Just <. J._Legend) then max_ * (enc ^? E._players)
+              if cls # has (_Just <. C._Scaled) then max_ * (enc ^? E._players)
               else max_
           in
             [ HD.input

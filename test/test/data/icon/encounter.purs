@@ -33,6 +33,7 @@ spec = do
                   , alias: Just "Foe 1 Alias"
                   , faction: Just $ Name "Faction"
                   , template: Just $ Name "Template"
+                  , variant: Nothing
                   , state:
                       [ FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
                       ]
@@ -42,6 +43,7 @@ spec = do
                   , alias: Nothing
                   , faction: Just $ Name "Faction"
                   , template: Nothing
+                  , variant: Nothing
                   , state:
                       [ FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
                       , FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
@@ -52,6 +54,7 @@ spec = do
                   , alias: Just "Foe 3 Alias"
                   , faction: Nothing
                   , template: Just $ Name "Template"
+                  , variant: Nothing
                   , state:
                       [ FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
                       , FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
@@ -63,6 +66,7 @@ spec = do
                   , alias: Nothing
                   , faction: Nothing
                   , template: Nothing
+                  , variant: Nothing
                   , state:
                       [ FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
                       , FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
@@ -119,6 +123,7 @@ Reserves
                     , alias: Just "Foe 1 Alias"
                     , faction: Just $ Name "Faction Name"
                     , template: Just $ Name "Template"
+                    , variant: Nothing
                     , state:
                         [ FoeState
                             { hp: 0, vigor: 0, status: empty, mark: empty }

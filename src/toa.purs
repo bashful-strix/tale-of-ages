@@ -37,12 +37,14 @@ import ToA.Page.Encounter.Combat (combatEncounterPage)
 import ToA.Page.Encounter.Edit (editEncounterPage)
 import ToA.Page.Encounter.List (listEncounterPage)
 import ToA.Page.Encounter.View (viewEncounterPage)
+import ToA.Page.Foes (foesPage)
 import ToA.Page.Home (homePage)
 import ToA.Page.Jobs (jobsPage)
 import ToA.Page.Unknown (unknownPage)
 
 import ToA.Component.TitleBar (titleBar)
 import ToA.Util.Html (css)
+import ToA.Util.Style as S
 
 data Query a = OnRoute Route a
 data Action = Init | Receive (Connected Store Unit)
@@ -87,18 +89,28 @@ toa =
         , encounters = fromMaybe empty encounters
         }
 
+  home_ = Proxy :: _ "home"
+  foes_ = Proxy :: _ "foes"
+  jobs_ = Proxy :: _ "jobs"
+  listChars_ = Proxy :: _ "listChars"
+  combarChar_ = Proxy :: _ "combatChar"
+  createChar_ = Proxy :: _ "createChar"
+  editChar_ = Proxy :: _ "editChar"
+  viewChar_ = Proxy :: _ "viewChar"
+  listEnc_ = Proxy :: _ "listEnc"
+  combatEnc_ = Proxy :: _ "combatEnc"
+  createEnc_ = Proxy :: _ "createEnc"
+  editEnc_ = Proxy :: _ "editEnc"
+  viewEnc_ = Proxy :: _ "viewEnc"
+
   render { route, systemTheme, theme } =
     HD.div
-      [ css
+      [ css $ S.base <>
           [ "w-dvw"
           , "h-dvh"
           , "flex"
           , "flex-col"
           , "text-sm"
-          , "bg-stone-300"
-          , "text-stone-700"
-          , "dark:bg-stone-900"
-          , "dark:text-stone-400"
           , "scheme-light"
           , "dark:scheme-dark"
           , encode themeCodec (fromMaybe systemTheme theme)
@@ -110,41 +122,32 @@ toa =
           [ case route of
               Nothing -> unknownPage
 
-              Just Home -> HD.slot_ (Proxy :: _ "home") unit homePage unit
-
-              Just (Jobs path) ->
-                HD.slot_ (Proxy :: _ "jobs") unit jobsPage path
+              Just Home -> HD.slot_ home_ unit homePage unit
+              Just (Foes path) -> HD.slot_ foes_ unit foesPage path
+              Just (Jobs path) -> HD.slot_ jobs_ unit jobsPage path
 
               Just (Characters path) -> case path of
-                Nothing ->
-                  HD.slot_ (Proxy :: _ "listChars") unit listCharacterPage unit
+                Nothing -> HD.slot_ listChars_ unit listCharacterPage unit
                 Just subpath -> case subpath of
                   CombatChar char ->
-                    HD.slot_ (Proxy :: _ "combatChar") unit combatCharacterPage
-                      char
+                    HD.slot_ combarChar_ unit combatCharacterPage char
                   CreateChar ->
-                    HD.slot_ (Proxy :: _ "createChar") unit editCharacterPage
-                      Nothing
+                    HD.slot_ createChar_ unit editCharacterPage Nothing
                   EditChar char ->
-                    HD.slot_ (Proxy :: _ "editChar") unit editCharacterPage $
-                      Just char
+                    HD.slot_ editChar_ unit editCharacterPage $ Just char
                   ViewChar char ->
-                    HD.slot_ (Proxy :: _ "viewChar") unit viewCharacterPage char
+                    HD.slot_ viewChar_ unit viewCharacterPage char
 
               Just (Encounters path) -> case path of
-                Nothing ->
-                  HD.slot_ (Proxy :: _ "listEnc") unit listEncounterPage unit
+                Nothing -> HD.slot_ listEnc_ unit listEncounterPage unit
                 Just subpath -> case subpath of
                   CombatEnc enc ->
-                    HD.slot_ (Proxy :: _ "combatEnc") unit combatEncounterPage
-                      enc
+                    HD.slot_ combatEnc_ unit combatEncounterPage enc
                   CreateEnc ->
-                    HD.slot_ (Proxy :: _ "createEnc") unit editEncounterPage
-                      Nothing
+                    HD.slot_ createEnc_ unit editEncounterPage Nothing
                   EditEnc enc ->
-                    HD.slot_ (Proxy :: _ "editEnc") unit editEncounterPage $
-                      Just enc
+                    HD.slot_ editEnc_ unit editEncounterPage $ Just enc
                   ViewEnc enc ->
-                    HD.slot_ (Proxy :: _ "viewEnc") unit viewEncounterPage enc
+                    HD.slot_ viewEnc_ unit viewEncounterPage enc
           ]
       ]

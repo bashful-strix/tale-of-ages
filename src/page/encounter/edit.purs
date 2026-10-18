@@ -6,7 +6,7 @@ import ToA.Prelude
 
 import Data.Codec (decode, encode)
 import Data.Either (Either(..), hush, isLeft)
-import Data.Foldable (intercalate)
+import Data.Foldable (foldMap, intercalate)
 import Data.Lens ((^.), (^?), preview, view, filtered, traversed)
 import Data.Map (empty)
 import Data.Maybe (Maybe(..), fromMaybe)
@@ -50,6 +50,7 @@ emptyEnc = Encounter
           , alias: Just "Foe alias"
           , faction: Just $ Name "Faction"
           , template: Just $ Name "Template"
+          , variant: Nothing
           , state: [ FoeState { hp: 0, vigor: 0, status: empty, mark: empty } ]
           }
       , Reserve
@@ -57,6 +58,7 @@ emptyEnc = Encounter
           , alias: Nothing
           , faction: Nothing
           , template: Nothing
+          , variant: Nothing
           , state:
               [ FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
               , FoeState { hp: 0, vigor: 0, status: empty, mark: empty }
@@ -101,11 +103,9 @@ editEncounterPage =
     Receive update -> H.put $ deriveState update
     Navigate r e -> navigate r e
     SetTextEnc text -> H.modify_ _ { text = text }
-    SaveEnc menc -> case menc of
-      Nothing -> pure unit
-      Just enc -> do
-        saveEnc enc
-        navigate (Encounters $ Just $ ViewEnc $ enc ^. _name) Nothing
+    SaveEnc menc -> menc # foldMap \enc -> do
+      saveEnc enc
+      navigate (Encounters $ Just $ ViewEnc $ enc ^. _name) Nothing
 
   render { icon, pathEnc, text } =
     let

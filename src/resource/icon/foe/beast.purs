@@ -4,6 +4,8 @@ module ToA.Resource.Icon.Foe.Beast
 
 import Prelude
 
+import Color (fromInt)
+
 import Data.Maybe (Maybe(..))
 
 import ToA.Data.Icon (Icon)
@@ -18,6 +20,7 @@ import ToA.Data.Icon.Ability
   , Variable(..)
   )
 import ToA.Data.Icon.Chapter (Chapter(..))
+import ToA.Data.Icon.Colour (Colour(..))
 import ToA.Data.Icon.Dice (Die(..))
 import ToA.Data.Icon.Keyword (Keyword(..), Category(..))
 import ToA.Data.Icon.Markup
@@ -33,6 +36,7 @@ import ToA.Data.Icon.Markup
   , weakness
   )
 import ToA.Data.Icon.Name (Name(..))
+import ToA.Data.Icon.Sign (Sign(..))
 import ToA.Data.Icon.Trait (Trait(..))
 
 import ToA.Data.Icon.Foe.Ability (Ability(..), FoeAbility(..))
@@ -47,7 +51,6 @@ import ToA.Data.Icon.Foe.Trait (FoeTrait(..))
 beast :: Icon
 beast =
   { classes: []
-  , colours: []
   , souls: []
   , jobs: []
   , traits: []
@@ -55,9 +58,18 @@ beast =
   , abilities: []
   , foeClasses: []
 
+  , colours:
+      [ Colour
+          { name: Name "BeastOlive"
+          , value: fromInt 0x7c7c67 -- olive-500
+          }
+      ]
+
   , factions:
       [ Faction
           { name: Name "Beast"
+          , colour: Name "BeastOlive"
+          , sign: Sign "icon-[game-icons--wolf-head]"
           , description: seq
               [ text
                   """The ruins are full of wildlife that has adapted to their
@@ -121,12 +133,20 @@ beast =
                           ]
                       ]
                   ]
-              , traits: [ Name "Enrage" ]
+              , traits: []
               }
           , mechanic: FactionMechanic
-              { name: Name "Enrage"
-              , description: text
-                  "While in crisis, take 1/2 damage from all sources."
+              { name: Name "Bestial Strength"
+              , description: seq []
+              , encounter: []
+              , traits:
+                  [ FoeTrait $ Trait
+                      { name: Name "Enrage"
+                      , description: text
+                          "While in crisis, take 1/2 damage from all sources."
+                      }
+                  ]
+              , variants: []
               }
           , keywords: [ Name "Ferocity", Name "Aura" ]
           }
@@ -152,7 +172,7 @@ beast =
           { name: Name "Halitoad"
           , colour: Name "Red"
           , class: Name "Heavy"
-          , faction: Just $ Name "Beast"
+          , faction: Name "Beast"
           , chapter: I
           , description: text
               """The enormous and foul-smelling Halitoad uses its long tongue to

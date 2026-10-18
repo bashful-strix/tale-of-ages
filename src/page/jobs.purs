@@ -96,7 +96,7 @@ jobsPage =
         { icon: context
         , path: input
         , open: case input of
-            None -> true
+            NoJob -> true
             _ -> false
         }
     , render
@@ -119,7 +119,6 @@ jobsPage =
           [ css 
               [ "flex"
               , "flex-col"
-              , "grow"
               , "shrink-0"
               , "overflow-hidden"
               , "transition-[width]"
@@ -176,7 +175,7 @@ jobsPage =
                   []
               ]
           , case path of
-            None -> [ HD.text "Nothing selected" ]
+            NoJob -> [ HD.text "Nothing selected" ]
             WithClass c ->
               [ tripanel
                   (renderClassDesc icon c)
@@ -189,7 +188,7 @@ jobsPage =
                   [ css
                       [ "flex"
                       , "grow"
-                      , "overflow-hidden"
+                      , "overflow-y-scroll"
                       , "p-2"
                       , "border"
                       , "border-solid"

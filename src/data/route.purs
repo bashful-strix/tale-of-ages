@@ -1,11 +1,14 @@
 module ToA.Data.Route
   ( Route(..)
+  , FoePath(..)
+  , FoeCategory(..)
   , JobPath(..)
   , CharacterPath(..)
   , EncounterPath(..)
   , routeCodec
   , _Characters
   , _Encounters
+  , _Foes
   , _Jobs
   , _ViewChar
   , _ViewEnc
@@ -18,17 +21,25 @@ import Data.Lens.Common (simple)
 import Data.Lens.Iso.Newtype (_Newtype)
 import Data.Lens.Prism (Prism', prism')
 import Data.Maybe (Maybe(..))
+import Data.Show.Generic (genericShow)
 import Routing.Duplex (RouteDuplex', optional, root, segment)
 import Routing.Duplex.Generic (noArgs, sum)
 import Routing.Duplex.Generic.Syntax ((/))
 
 import ToA.Data.Icon.Name (Name)
+import ToA.Data.Icon.Foe.Job (FoeJob)
 
 data Route
   = Home
+  | Foes FoePath
   | Jobs JobPath
   | Characters (Maybe CharacterPath)
   | Encounters (Maybe EncounterPath)
+
+_Foes :: Prism' Route FoePath
+_Foes = prism' Foes case _ of
+  Foes p -> Just p
+  _ -> Nothing
 
 _Jobs :: Prism' Route JobPath
 _Jobs = prism' Jobs case _ of
@@ -51,13 +62,48 @@ derive instance Generic Route _
 routeCodec :: RouteDuplex' Route
 routeCodec = root $ sum
   { "Home": noArgs
+  , "Foes": "foes" / foePath
   , "Jobs": "jobs" / jobPath
   , "Characters": "characters" / optional characterPath
   , "Encounters": "encounters" / optional encounterPath
   }
 
+data FoePath
+  = NoFoe
+  | WithFaction Name
+  | WithFoeCategory Name FoeCategory
+
+derive instance Generic FoePath _
+derive instance Eq FoePath
+
+foePath :: RouteDuplex' FoePath
+foePath = sum
+  { "NoFoe": noArgs
+  , "WithFaction": name segment
+  , "WithFoeCategory": name segment / foeCategory
+  }
+
+data FoeCategory
+  = Mob
+  | Foe
+  | Elite
+  | Legend
+
+derive instance Generic FoeCategory _
+derive instance Eq FoeCategory
+instance Show FoeCategory where
+  show c = genericShow c
+
+foeCategory :: RouteDuplex' FoeCategory
+foeCategory = sum
+  { "Foe": "foe" / noArgs
+  , "Mob": "mob" / noArgs
+  , "Elite": "elite" / noArgs
+  , "Legend": "legend" / noArgs
+  }
+
 data JobPath
-  = None
+  = NoJob
   | WithClass Name
   | WithSoul Name Name
   | WithJob Name Name Name
@@ -67,7 +113,7 @@ derive instance Eq JobPath
 
 jobPath :: RouteDuplex' JobPath
 jobPath = sum
-  { "None": noArgs
+  { "NoJob": noArgs
   , "WithClass": name segment
   , "WithSoul": name segment / name segment
   , "WithJob": name segment / name segment / name segment

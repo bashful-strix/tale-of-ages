@@ -3,6 +3,7 @@ module ToA.Component.Encounter
   , exportEncounter
   , importEncounter
 
+  , renderFoe
   , renderFoeEntry
 
   , renderAbility
@@ -17,12 +18,11 @@ import Promise.Aff (toAffE)
 import CSS (backgroundColor)
 
 import Codec.JSON.DecodeError (print) as CJDE
-import Data.Array (length, null, uncons)
+import Data.Array (elem, length, null, uncons)
 import Data.Bifunctor (lmap)
 import Data.Codec (decode, encode)
 import Data.Codec.JSON (decode, encode) as CJ
 import Data.Filterable (compact, partition)
-import Data.Foldable (foldMap)
 import Data.FunctorWithIndex (mapWithIndex)
 import Data.Lens
   ( (^.)
@@ -89,20 +89,37 @@ import ToA.Data.Icon.Encounter
   , _faction
   , _state
   , _template
+  , _variant
   , _Active
   , jsonEncounter
   , stringEncounter
   )
-import ToA.Data.Icon.Markup (length, text) as M
+import ToA.Data.Icon.Markup (length) as M
 import ToA.Data.Icon.Name (Name(..), _name)
-import ToA.Data.Icon.Trait (Trait(..), _trait)
+import ToA.Data.Icon.Trait (_trait)
 
-import ToA.Data.Icon.Foe.Ability (Ability, FoeAbility(..), _action, _steps, _tags)
-import ToA.Data.Icon.Foe.Class (FoeClass(..))
-import ToA.Data.Icon.Foe.Faction (_mechanic)
+import ToA.Data.Icon.Foe.Ability
+  ( Ability
+  , FoeAbility(..)
+  , _action
+  , _steps
+  , _tags
+  )
+import ToA.Data.Icon.Foe.Class (_defense, _move) as C
+import ToA.Data.Icon.Foe.Faction (_mechanic, _template, _variants) as FF
 import ToA.Data.Icon.Foe.Job (FoeJob, Phase)
-import ToA.Data.Icon.Foe.Job (_Elite, _Legend, _details, _faction, _phases) as J
-import ToA.Data.Icon.Foe.Trait (FoeTrait(..), _FoeTrait, _RoundAction)
+import ToA.Data.Icon.Foe.Job
+  ( _Legend
+  , _Mob
+  , _defense
+  , _details
+  , _faction
+  , _hp
+  , _members
+  , _move
+  , _phases
+  ) as J
+import ToA.Data.Icon.Foe.Trait (FoeTrait, _FoeTrait, _RoundAction)
 
 import ToA.Component.Ability
   ( renderActionSign
@@ -546,25 +563,26 @@ renderFoeEntry icon@{ colours, factions, foeClasses } (fe /\ foe) =
   foe ^. _Just <. to \f -> pure $
     let
       fef = factions
-        ^? traversed
-          <<< filtered (preview _name >>> eq (fe ^. _faction))
+        ^? traversed <. filtered (preview _name >>> eq (fe ^. _faction))
       fet = foeClasses
-        ^? traversed
-          <<< filtered (preview _name >>> eq (fe ^. _template))
+        ^? traversed <. filtered (preview _name >>> eq (fe ^. _template))
       ff = factions
-        ^? traversed
-          <<< filtered (preview _name >>> eq (f ^. J._faction))
+        ^? traversed <. filtered (_name `elemOf` (f ^. J._faction))
       cls = foeClasses
-        ^? traversed
-          <<< filtered (view _name >>> eq (f ^. _class))
-      mcs = (fef ^:: _Just <. _mechanic) <> (ff ^:: _Just <. _mechanic)
+        ^? traversed <. filtered (view _name >>> eq (f ^. _class))
       trs =
         (fet ^. _Just <. _trait)
           <>
-            ( f ^:: filtered (has J._Elite) <. to \_ -> FoeTrait $ Trait
-                { name: Name "Elite"
-                , description: M.text "Takes 2 turns."
-                }
+            ( fef ^:: _Just <. FF._mechanic <. _trait <. folded <. filtered
+                ( view _name >>> elem ~$
+                    (fef ^. _Just <. FF._template <. _trait)
+                )
+            )
+          <> (ff ^. _Just <. FF._mechanic <. _trait)
+          <>
+            ( (fef <|> ff) ^. _Just <. FF._mechanic <. FF._variants <. folded
+                <. filtered (preview _name >>> eq (fe ^. _variant))
+                <. _trait
             )
           <> (cls ^. _Just <. _trait)
           <> (f ^. _trait)
@@ -575,23 +593,9 @@ renderFoeEntry icon@{ colours, factions, foeClasses } (fe /\ foe) =
 
     in
       HD.div
-        [ css
-            [ "flex"
-            , "flex-col"
-            , "flex-1"
-            , "bg-stone-200"
-            , "dark:bg-stone-800"
-            ]
-        ]
+        [ css $ S.surface <> [ "flex", "flex-col", "flex-1" ] ]
         [ HD.div
-            [ css
-                [ "flex"
-                , "justify-between"
-                , "bg-stone-400"
-                , "text-stone-800"
-                , "dark:bg-stone-700"
-                , "dark:text-stone-300"
-                ]
+            [ css $ S.surfaceBar <> [ "flex", "justify-between", "mb-2" ]
             ] $ join
             [ [ HD.div
                   [ css [ "flex", "gap-x-1" ] ] $ join
@@ -632,65 +636,52 @@ renderFoeEntry icon@{ colours, factions, foeClasses } (fe /\ foe) =
                   ]
               ]
 
-            , cls # foldMap \(FoeClass c) -> pure $
-                HD.span
-                  [ css [ "flex", "items-center", "gap-x-2", "mx-2" ] ]
-                  [ HD.span
-                      [ css [ "flex", "items-center" ] ]
-                      [ HD.span
-                          [ css [ "icon-[game-icons--checked-shield]" ]
-                          , HP.title "Defense"
-                          ]
-                          []
-                      , HD.span [] [ HD.text $ show c.defense ]
-                      ]
-                  , HD.span
-                      [ css [ "flex", "items-center" ] ]
-                      [ HD.span
-                          [ css [ "icon-[game-icons--wingfoot]" ]
-                          , HP.title "Free move"
-                          ]
-                          []
-                      , HD.span [] [ HD.text $ show c.move ]
-                      ]
-                  ]
+            , cls # _Just #~ \c ->
+                [ HD.span
+                    [ css [ "flex", "items-center", "gap-x-2", "mx-2" ] ]
+                    [ HD.span
+                        [ css [ "flex", "items-center" ] ]
+                        [ HD.span
+                            [ css [ "icon-[game-icons--checked-shield]" ]
+                            , HP.title "Defense"
+                            ]
+                            []
+                        , HD.span [] [ HD.text $ show $ c ^. C._defense ]
+                        ]
+                    , HD.span
+                        [ css [ "flex", "items-center" ] ]
+                        [ HD.span
+                            [ css [ "icon-[game-icons--wingfoot]" ]
+                            , HP.title "Free move"
+                            ]
+                            []
+                        , HD.span [] [ HD.text $ show $ c ^. C._move ]
+                        ]
+                    ]
+                ]
             ]
 
         , HD.div
             [ css [ "pl-2" ] ] $ join
-            [ [ HD.div
-                  [ css [ "flex", "flex-col", "gap-2" ] ]
-                  $ mcs
-                  <#> \m ->
-                    HD.div []
-                      [ HD.div
-                          [ css [ "font-bold" ] ]
-                          [ HD.text $ m ^. _name <. _Newtype ]
-                      , markup icon $ m ^. _desc
-                      ]
-              ]
+            [ guard (trs # has (folded <. _FoeTrait))
+                [ HD.div
+                    [ css [ "flex", "flex-col", "gap-2" ] ]
+                    $ trs
+                    ^:: folded
+                    <. filtered (has _FoeTrait)
+                    <. to (renderTrait icon)
+                , hr
+                ]
 
-            , guard (not $ null mcs) [ hr ]
-
-            , [ HD.div
-                  [ css [ "flex", "flex-col", "gap-2" ] ]
-                  $ trs
-                  ^:: folded
-                  <. filtered (has _FoeTrait)
-                  <. to (renderTrait icon)
-              ]
-
-            , guard (trs # has (folded <. _FoeTrait)) [ hr ]
-
-            , [ HD.div
-                  [ css [ "flex", "flex-col", "gap-2" ] ]
-                  $ trs
-                  ^:: folded
-                  <. filtered (has _RoundAction)
-                  <. to (renderTrait icon)
-              ]
-
-            , guard (trs # has (folded <. _RoundAction)) [ hr ]
+            , guard (trs # has (folded <. _RoundAction))
+                [ HD.div
+                    [ css [ "flex", "flex-col", "gap-2" ] ]
+                    $ trs
+                    ^:: folded
+                    <. filtered (has _RoundAction)
+                    <. to (renderTrait icon)
+                , hr
+                ]
 
             , [ HD.div
                   [ css [ "flex", "flex-col", "gap-2" ] ]
@@ -719,6 +710,113 @@ renderFoeEntry icon@{ colours, factions, foeClasses } (fe /\ foe) =
             ]
         ]
 
+renderFoe :: ∀ w i. Icon -> FoeJob -> HD.HTML w i
+renderFoe icon@{ colours } foe =
+  HD.div
+    [ css $ S.surface <> [ "flex", "flex-col", "flex-1" ] ]
+    [ HD.div
+        [ css $ S.surfaceBar <> [ "flex", "mb-2" ] ]
+        [ HD.span
+            [ css [ "text-white", "font-bold" ]
+            , style $ fromMaybe (pure unit) $ backgroundColor
+                <$> colours
+                ^? traversed
+                  <<< filtered (view _name >>> eq (foe ^. _colour))
+                  <<< _value
+            ]
+            [ HD.text $ foe ^. _name <. _Newtype ]
+        ]
+
+    , HD.div
+        [ css [ "pl-2" ] ] $ join
+        [ [ HD.div [ css [ "italic" ] ] [ foe # _desc #~ markup icon ]
+          , hr
+          ]
+
+        , foe # J._hp <. _Just #~ \hp ->
+            [ HD.div []
+                [ HD.span
+                    [ css [ "font-bold" ] ]
+                    [ HD.text "HP: " ]
+                , HD.text $ show hp
+                ]
+            ]
+
+        , foe # J._Mob <. J._members #~ \m ->
+            [ HD.div []
+                [ HD.span
+                    [ css [ "font-bold" ] ]
+                    [ HD.text "Members: " ]
+                , HD.text $ show m
+                ]
+            ]
+
+        , foe # J._defense <. _Just #~ \d ->
+            [ HD.div []
+                [ HD.span
+                    [ css [ "font-bold" ] ]
+                    [ HD.text "Defense: " ]
+                , HD.text $ show d
+                ]
+            ]
+
+        , foe # J._move <. _Just #~ \m ->
+            [ HD.div []
+                [ HD.span
+                    [ css [ "font-bold" ] ]
+                    [ HD.text "Free Move: " ]
+                , HD.text $ show m
+                ]
+            ]
+
+        , guard (foe # has (_trait <. folded <. _FoeTrait))
+            [ HD.div
+                [ css [ "flex", "flex-col", "gap-2" ] ]
+                $ foe
+                ^:: _trait
+                <. folded
+                <. filtered (has _FoeTrait)
+                <. to (renderTrait icon)
+            , hr
+            ]
+
+        , guard (foe # has (_trait <. folded <. _RoundAction))
+            [ HD.div
+                [ css [ "flex", "flex-col", "gap-2" ] ]
+                $ foe
+                ^:: _trait
+                <. folded
+                <. filtered (has _RoundAction)
+                <. to (renderTrait icon)
+            , hr
+            ]
+
+        , [ HD.div
+              [ css [ "flex", "flex-col", "gap-2" ] ]
+              $ foe ^. _abilities >>= renderFoeAbility icon
+          ]
+
+        , foe # J._Legend <. J._phases #~ \ps -> pure $
+            HD.div
+              [ css [ "flex", "flex-col", "gap-2", "px-4" ] ]
+              [ HD.h4 [ css [ "font-bold" ] ] [ HD.text "Phases" ]
+              , HD.div [] [ markup icon $ ps ^. _desc ]
+              , hr
+              , HD.div
+                  [ css
+                      [ "flex"
+                      , "flex-col"
+                      , "md:flex-row"
+                      , "gap-y-6"
+                      , "gap-x-2"
+                      ]
+                  ]
+                  $ ps ^. J._details
+                  # mapWithIndex (renderPhase icon)
+              ]
+        ]
+    ]
+
 renderFoeAbility :: ∀ w i. Icon -> FoeAbility -> Array (HD.HTML w i)
 renderFoeAbility icon (FoeAbility fa) = [ renderAbility icon fa ]
 renderFoeAbility icon (ChainAbility fas) = go fas
@@ -734,15 +832,7 @@ renderAbility icon a =
   HD.div
     [ css [ "flex", "flex-col", "gap-y-1" ] ]
     [ HD.div
-        [ css
-            [ "flex"
-            , "justify-between"
-            , "bg-stone-400"
-            , "text-stone-800"
-            , "dark:bg-stone-700"
-            , "dark:text-stone-300"
-            ]
-        ]
+        [ css $ S.surfaceBar <> [ "flex", "justify-between" ] ]
         [ HD.h3
             [ css [ "text-white", "font-bold" ] ]
             [ HD.text $ a ^. _name <<< _Newtype ]

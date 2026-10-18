@@ -5,13 +5,14 @@ module ToA.Capability.Navigate
 
 import ToA.Prelude
 
+import Control.Monad.Reader (ask)
+
 import Data.Maybe (Maybe(..))
 
 import Effect.Class (liftEffect)
 import Foreign (unsafeToForeign)
 
 import Halogen (HalogenM, lift)
-import Halogen.Store.Monad (getStore)
 
 import Routing.Duplex (print)
 
@@ -27,7 +28,7 @@ class Navigate m where
 
 instance Navigate ToAM where
   navigate route ev = do
-    { history: { pushState } } <- getStore
+    { history: { pushState } } <- ask
     let r = print routeCodec route
     debug $ "navigating to: " <> r
     liftEffect $ case ev of

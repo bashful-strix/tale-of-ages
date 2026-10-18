@@ -16,11 +16,7 @@ import Routing.Duplex (print)
 import Web.UIEvent.MouseEvent (MouseEvent)
 
 import ToA.Capability.Navigate (class Navigate, navigate)
-import ToA.Data.Route
-  ( Route(..)
-  , JobPath(..)
-  , routeCodec
-  )
+import ToA.Data.Route (Route(..), FoePath(..), JobPath(..), routeCodec)
 import ToA.Util.Html (css)
 
 data Action = Navigate Route (Maybe MouseEvent)
@@ -61,8 +57,8 @@ homePage =
               ]
           ]
           $
-            [ "Jobs" /\ "icon-[game-icons--sverd-i-fjell]" /\ Just (Jobs None)
-            , "Foes" /\ "icon-[game-icons--brute]" /\ Nothing
+            [ "Jobs" /\ "icon-[game-icons--sverd-i-fjell]" /\ Just (Jobs NoJob)
+            , "Foes" /\ "icon-[game-icons--brute]" /\ Just (Foes NoFoe)
             , "Glossary" /\ "icon-[game-icons--rule-book]" /\ Nothing
             , "Inventory" /\ "icon-[game-icons--relic-blade]" /\ Nothing
             , "Characters" /\ "icon-[game-icons--archive-register]" /\ Just

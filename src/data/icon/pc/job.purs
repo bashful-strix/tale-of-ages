@@ -71,7 +71,7 @@ instance Coloured Job where
 instance Signed Job where
   _sign = _Newtype <<< key @"sign"
 
-instance Classed Job where
+instance Classed Job Name where
   _class = _Newtype <<< key @"class"
 
 instance Described Job where

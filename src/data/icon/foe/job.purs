@@ -30,8 +30,9 @@ module ToA.Data.Icon.Foe.Job
 
 import ToA.Prelude
 
+import Data.Filterable (filter)
 import Data.Function (on)
-import Data.Lens (Lens', view)
+import Data.Lens (Lens', set, view)
 import Data.Lens.Lens (lens', lensStore)
 import Data.Lens.Iso.Newtype (_Newtype)
 import Data.Lens.Prism (Prism', prism')
@@ -43,12 +44,13 @@ import ToA.Data.Icon.Chapter (Chapter)
 import ToA.Data.Icon.Class (class Classed)
 import ToA.Data.Icon.Colour (class Coloured)
 import ToA.Data.Icon.Description (class Described)
-import ToA.Data.Icon.Name (class Named, Name, _name)
 import ToA.Data.Icon.Markup (Markup)
-import ToA.Data.Icon.Trait (class Traited)
+import ToA.Data.Icon.Markup (text) as M
+import ToA.Data.Icon.Name (class Named, Name(..), _name)
+import ToA.Data.Icon.Trait (class Traited, Trait(..))
 
 import ToA.Data.Icon.Foe.Ability (FoeAbility)
-import ToA.Data.Icon.Foe.Trait (FoeTrait)
+import ToA.Data.Icon.Foe.Trait (FoeTrait(..))
 
 import ToA.Util.Optic (key)
 
@@ -127,7 +129,7 @@ type FoeJobData r =
   ( name :: Name
   , colour :: Name
   , class :: Name
-  , faction :: Maybe Name
+  , faction :: Name
   , chapter :: Chapter
   , description :: Markup
   , hp :: Maybe Int
@@ -184,7 +186,7 @@ instance Described FoeJob where
     where
     k = key @"description"
 
-instance Classed FoeJob where
+instance Classed FoeJob Name where
   _class = lens' case _ of
     Foe a -> map Foe <$> lensStore k a
     Elite a -> map Elite <$> lensStore k a
@@ -193,10 +195,18 @@ instance Classed FoeJob where
     where
     k = key @"class"
 
+eliteTrait :: FoeTrait
+eliteTrait =
+  FoeTrait $ Trait
+    { name: Name "Elite"
+    , description: M.text "Takes 2 turns."
+    }
+
 instance Traited FoeJob (Array FoeTrait) where
   _trait = lens' case _ of
     Foe a -> map Foe <$> lensStore k a
-    Elite a -> map Elite <$> lensStore k a
+    Elite a -> ([ eliteTrait ] <> view k a)
+      /\ (Elite <<< (set k ~$ a) <<< filter (_ /= eliteTrait))
     Mob a -> map Mob <$> lensStore k a
     Legend a -> map Legend <$> lensStore k a
     where
@@ -211,7 +221,7 @@ instance Abilitied FoeJob (Array FoeAbility) where
     where
     k = key @"abilities"
 
-_faction :: Lens' FoeJob (Maybe Name)
+_faction :: Lens' FoeJob Name
 _faction = lens' case _ of
   Foe a -> map Foe <$> lensStore k a
   Elite a -> map Elite <$> lensStore k a

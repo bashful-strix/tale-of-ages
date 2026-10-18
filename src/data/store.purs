@@ -7,9 +7,6 @@ module ToA.Data.Store
 import Data.Map (Map)
 import Data.Maybe (Maybe)
 
-import Routing.PushState (PushStateInterface)
-
-import ToA.Data.Log (Level)
 import ToA.Data.Route (Route)
 import ToA.Data.Theme (Theme)
 
@@ -25,9 +22,6 @@ type Store =
   , route :: Maybe Route
   , systemTheme :: Theme
   , theme :: Maybe Theme
-
-  , logLevel :: Level
-  , history :: PushStateInterface
   }
 type StoreAction = Store -> Store
 

@@ -37,7 +37,7 @@ instance Coloured Soul where
 instance Signed Soul where
   _sign = _Newtype <<< key @"sign"
 
-instance Classed Soul where
+instance Classed Soul Name where
   _class = _Newtype <<< key @"class"
 
 instance Described Soul where

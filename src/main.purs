@@ -32,15 +32,15 @@ main isDev = do
   runHalogenAff do
     body <- awaitBody
     root <- runToAM
+      { logLevel: if isDev then Debug else Info
+      , history
+      }
       { icon
       , characters: empty
       , encounters: empty
       , route: Nothing
       , systemTheme: Light
       , theme: Nothing
-
-      , logLevel: if isDev then Debug else Info
-      , history
       }
       toa
     io <- runUI root unit body

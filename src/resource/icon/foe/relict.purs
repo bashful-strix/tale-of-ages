@@ -4,6 +4,8 @@ module ToA.Resource.Icon.Foe.Relict
 
 import Prelude
 
+import Color (fromInt)
+
 import Data.Maybe (Maybe(..))
 
 import ToA.Data.Icon (Icon)
@@ -18,6 +20,7 @@ import ToA.Data.Icon.Ability
   , Variable(..)
   )
 import ToA.Data.Icon.Chapter (Chapter(..))
+import ToA.Data.Icon.Colour (Colour(..))
 import ToA.Data.Icon.Dice (Die(..))
 import ToA.Data.Icon.Keyword (Keyword(..), Category(..))
 import ToA.Data.Icon.Markup
@@ -34,6 +37,7 @@ import ToA.Data.Icon.Markup
   , weakness
   )
 import ToA.Data.Icon.Name (Name(..))
+import ToA.Data.Icon.Sign (Sign(..))
 import ToA.Data.Icon.Trait (Trait(..))
 
 import ToA.Data.Icon.Foe.Ability (Ability(..), FoeAbility(..))
@@ -48,7 +52,6 @@ import ToA.Data.Icon.Foe.Trait (FoeTrait(..))
 relict :: Icon
 relict =
   { classes: []
-  , colours: []
   , souls: []
   , jobs: []
   , traits: []
@@ -56,9 +59,18 @@ relict =
   , abilities: []
   , foeClasses: []
 
+  , colours:
+      [ Colour
+          { name: Name "RelictGreen"
+          , value: fromInt 0x22c55e -- green-500
+          }
+      ]
+
   , factions:
       [ Faction
           { name: Name "Relict"
+          , colour: Name "RelictGreen"
+          , sign: Sign "icon-[game-icons--skeletal-hand]"
           , description: seq
               [ text
                   """The Relict are the most common danger that adventurers face
@@ -132,30 +144,39 @@ relict =
               }
           , mechanic: FactionMechanic
               { name: Name "Legion of the Dead"
-              , description: seq
-                  [ text
-                      """Relict are a legion of mindless husks, cursed with an
-                      undying existence. This gives all relict except Legends
-                      the following traits:"""
-                  , list Unordered
-                      [ seq
+              , description: text
+                  """Relict are a legion of mindless husks, cursed with an
+                  undying existence. This gives all relict except Legends the
+                  following traits:"""
+              , encounter:
+                  [ FoeTrait $ Trait
+                      { name: Name "Legion of the Dead"
+                      , description: seq
                           [ text "Add a "
                           , bold $ text "Husk"
                           , text
-                              """ mob to any non-legend fight. This does not
-                              take up points in the encounter."""
+                              """ mob to any non-legend fight. This does
+                              not take up points in the encounter."""
                           ]
-                      , seq
+                      }
+                  ]
+              , traits:
+                  [ FoeTrait $ Trait
+                      { name: Name "Legion of the Dead"
+                      , description: seq
                           [ text
-                              """After being defeated, any relict sheds any of
-                              its mortal remains and becomes a weak shade of pure
-                              energy. When a relict is defeated, summon a """
+                              """After being defeated, any relict sheds
+                              any of its mortal remains and becomes a
+                              weak shade of pure energy. When a relict
+                              is defeated, summon a """
                           , bold $ text "husk"
                           , text
-                              " in its space, adding to the members of the mob."
+                              """ in its space, adding to the members of
+                              the mob."""
                           ]
-                      ]
+                      }
                   ]
+              , variants: []
               }
           , keywords: [ Name "Sacrifice", Name "Horde" ]
           }
@@ -176,7 +197,7 @@ relict =
           { name: Name "Husk"
           , colour: Name "Purple"
           , class: Name "Mob"
-          , faction: Just $ Name "Relict"
+          , faction: Name "Relict"
           , chapter: I
           , description: text
               """The shuffling mass of relict servitors, in thrall to the
@@ -243,7 +264,7 @@ relict =
           { name: Name "Necrosavant"
           , colour: Name "Green"
           , class: Name "Leader"
-          , faction: Just $ Name "Relict"
+          , faction: Name "Relict"
           , chapter: I
           , description: text
               """The Priests of the Black Sun were the central cult of the Arken
@@ -356,7 +377,7 @@ relict =
           { name: Name "Wraith"
           , colour: Name "Blue"
           , class: Name "Artillery"
-          , faction: Just $ Name "Relict"
+          , faction: Name "Relict"
           , chapter: I
           , description: text
               """Former slave wrights of the old empire, turned into living

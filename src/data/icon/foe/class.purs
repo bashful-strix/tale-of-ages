@@ -1,22 +1,26 @@
 module ToA.Data.Icon.Foe.Class
   ( FoeClass(..)
+  , FoeClassData
+  , _Single
+  , _Multiple
+  , _Scaled
   , _hp
   , _maxVigor
   , _defense
   , _move
+  , _members
   ) where
 
 import ToA.Prelude
 
-import Data.Lens (Lens')
-import Data.Lens.Iso.Newtype (_Newtype)
-import Data.Maybe (Maybe)
-import Data.Newtype (class Newtype)
+import Data.Function (on)
+import Data.Lens (Lens', Prism', lensStore, lens', prism', view)
+import Data.Maybe (Maybe(..))
 
 import ToA.Data.Icon.Ability (class Abilitied)
 import ToA.Data.Icon.Colour (class Coloured)
 import ToA.Data.Icon.Description (class Described)
-import ToA.Data.Icon.Name (class Named, Name)
+import ToA.Data.Icon.Name (class Named, Name, _name)
 import ToA.Data.Icon.Markup (Markup)
 import ToA.Data.Icon.Trait (class Traited)
 
@@ -25,8 +29,8 @@ import ToA.Data.Icon.Foe.Trait (FoeTrait)
 
 import ToA.Util.Optic (key)
 
-newtype FoeClass = FoeClass
-  { name :: Name
+type FoeClassData r =
+  ( name :: Name
   , colour :: Name
   , description :: Markup
   , hp :: Int
@@ -35,36 +39,103 @@ newtype FoeClass = FoeClass
   , move :: Int
   , traits :: Array FoeTrait
   , abilities :: Array FoeAbility
-  }
+  | r
+  )
 
-derive instance Newtype FoeClass _
+data FoeClass
+  = Single { | FoeClassData + () }
+  | Multiple { members :: Int | FoeClassData + () }
+  | Scaled { | FoeClassData + () }
 
 instance Eq FoeClass where
-  eq (FoeClass { name: a }) (FoeClass { name: b }) = a == b
+  eq = eq `on` view _name
 
 instance Named FoeClass where
-  _name = _Newtype <<< key @"name"
+  _name = lens' case _ of
+    Single a -> map Single <$> lensStore k a
+    Multiple a -> map Multiple <$> lensStore k a
+    Scaled a -> map Scaled <$> lensStore k a
+    where
+    k = key @"name"
 
 instance Coloured FoeClass where
-  _colour = _Newtype <<< key @"colour"
+  _colour = lens' case _ of
+    Single a -> map Single <$> lensStore k a
+    Multiple a -> map Multiple <$> lensStore k a
+    Scaled a -> map Scaled <$> lensStore k a
+    where
+    k = key @"colour"
 
 instance Described FoeClass where
-  _desc = _Newtype <<< key @"description"
+  _desc = lens' case _ of
+    Single a -> map Single <$> lensStore k a
+    Multiple a -> map Multiple <$> lensStore k a
+    Scaled a -> map Scaled <$> lensStore k a
+    where
+    k = key @"description"
 
 instance Traited FoeClass (Array FoeTrait) where
-  _trait = _Newtype <. key @"traits"
+  _trait = lens' case _ of
+    Single a -> map Single <$> lensStore k a
+    Multiple a -> map Multiple <$> lensStore k a
+    Scaled a -> map Scaled <$> lensStore k a
+    where
+    k = key @"traits"
 
 instance Abilitied FoeClass (Array FoeAbility) where
-  _abilities = _Newtype <. key @"abilities"
+  _abilities = lens' case _ of
+    Single a -> map Single <$> lensStore k a
+    Multiple a -> map Multiple <$> lensStore k a
+    Scaled a -> map Scaled <$> lensStore k a
+    where
+    k = key @"abilities"
+
+_Single :: Prism' FoeClass { | FoeClassData + () }
+_Single = prism' Single case _ of
+  Single f -> Just f
+  _ -> Nothing
+
+_Multiple :: Prism' FoeClass { members :: Int | FoeClassData + () }
+_Multiple = prism' Multiple case _ of
+  Multiple f -> Just f
+  _ -> Nothing
+
+_Scaled :: Prism' FoeClass { | FoeClassData + () }
+_Scaled = prism' Scaled case _ of
+  Scaled f -> Just f
+  _ -> Nothing
 
 _hp :: Lens' FoeClass Int
-_hp = _Newtype <. key @"hp"
+_hp = lens' case _ of
+  Single a -> map Single <$> lensStore k a
+  Multiple a -> map Multiple <$> lensStore k a
+  Scaled a -> map Scaled <$> lensStore k a
+  where
+  k =  key @"hp"
 
 _maxVigor :: Lens' FoeClass (Maybe Int)
-_maxVigor = _Newtype <. key @"maxVigor"
+_maxVigor = lens' case _ of
+  Single a -> map Single <$> lensStore k a
+  Multiple a -> map Multiple <$> lensStore k a
+  Scaled a -> map Scaled <$> lensStore k a
+  where
+  k = key @"maxVigor"
 
 _defense :: Lens' FoeClass Int
-_defense = _Newtype <. key @"defense"
+_defense = lens' case _ of
+  Single a -> map Single <$> lensStore k a
+  Multiple a -> map Multiple <$> lensStore k a
+  Scaled a -> map Scaled <$> lensStore k a
+  where
+  k = key @"defense"
 
 _move :: Lens' FoeClass Int
-_move = _Newtype <. key @"move"
+_move = lens' case _ of
+  Single a -> map Single <$> lensStore k a
+  Multiple a -> map Multiple <$> lensStore k a
+  Scaled a -> map Scaled <$> lensStore k a
+  where
+  k = key @"move"
+
+_members :: Lens' { members :: Int | FoeClassData + () } Int
+_members = key @"members"

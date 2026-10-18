@@ -42,7 +42,7 @@ foeClasses =
       [ Colour { name: Name "Purple", value: fromInt 0x9810fa } ] -- pruple-600
 
   , foeClasses:
-      [ FoeClass
+      [ Single
           { name: Name "Heavy"
           , colour: Name "Red"
           , description: text
@@ -64,7 +64,7 @@ foeClasses =
           , abilities: []
           }
 
-      , FoeClass
+      , Single
           { name: Name "Skirmisher"
           , colour: Name "Yellow"
           , description: text
@@ -85,7 +85,7 @@ foeClasses =
           , abilities: []
           }
 
-      , FoeClass
+      , Single
           { name: Name "Leader"
           , colour: Name "Green"
           , description: text
@@ -111,7 +111,7 @@ foeClasses =
               ]
           }
 
-      , FoeClass
+      , Single
           { name: Name "Artillery"
           , colour: Name "Blue"
           , description: text
@@ -132,10 +132,11 @@ foeClasses =
           , abilities: []
           }
 
-      , FoeClass
+      , Multiple
           { name: Name "Mob"
           , colour: Name "Purple"
           , description: text "Mob"
+          , members: 2
           , hp: 2
           , maxVigor: Just 6
           , defense: 4
@@ -153,7 +154,7 @@ foeClasses =
           , abilities: []
           }
 
-      , FoeClass
+      , Scaled
           { name: Name "Legend"
           , colour: Name "Purple"
           , description: text "Legend"

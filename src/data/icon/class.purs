@@ -5,7 +5,5 @@ module ToA.Data.Icon.Class
 
 import Data.Lens (Lens')
 
-import ToA.Data.Icon.Name (Name)
-
-class Classed a where
-  _class :: Lens' a Name
+class Classed a b | a -> b where
+  _class :: Lens' a b

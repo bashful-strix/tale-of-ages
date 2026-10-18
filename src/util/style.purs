@@ -4,6 +4,9 @@ module ToA.Util.Style
   , button
   , buttonDanger
   , input
+  , surface
+  , surfaceBar
+  , base
   ) where
 
 import Prelude
@@ -57,3 +60,25 @@ buttonDanger =
 input :: Array String
 input =
   [ "px-1", "bg-stone-400", "dark:bg-stone-700" ]
+
+surface :: Array String
+surface =
+  [ "bg-stone-300"
+  , "dark:bg-stone-800"
+  ]
+
+surfaceBar :: Array String
+surfaceBar =
+  [ "bg-stone-400"
+  , "text-stone-800"
+  , "dark:bg-stone-700"
+  , "dark:text-stone-300"
+  ]
+
+base :: Array String
+base =
+  [ "bg-stone-200"
+  , "text-stone-700"
+  , "dark:bg-stone-900"
+  , "dark:text-stone-400"
+  ]

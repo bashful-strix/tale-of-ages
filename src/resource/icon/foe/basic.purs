@@ -22,9 +22,11 @@ import ToA.Data.Icon.Chapter (Chapter(..))
 import ToA.Data.Icon.Dice (Die(..))
 import ToA.Data.Icon.Markup
   ( ListKind(..)
+  , bold
   , dice
   , list
   , italic
+  , newline
   , power
   , ref
   , seq
@@ -32,6 +34,7 @@ import ToA.Data.Icon.Markup
   , weakness
   )
 import ToA.Data.Icon.Name (Name(..))
+import ToA.Data.Icon.Sign (Sign(..))
 import ToA.Data.Icon.Trait (Trait(..))
 
 import ToA.Data.Icon.Foe.Ability (Ability(..), FoeAbility(..))
@@ -58,9 +61,42 @@ basic =
   , factions:
       [ Faction
           { name: Name "Basic"
-          , description: seq []
-          , template: FactionTemplate { description: seq [], traits: [] }
-          , mechanic: FactionMechanic { name: Name "", description: seq [] }
+          , colour: Name "Purple"
+          , sign: Sign "icon-[game-icons--bloody-sword]"
+          , description: seq
+              [ text "ICON provides a large number of "
+              , bold $ text "Basic Jobs"
+              , text
+                  """ that are 'generic' jobs you can adapt to your game, such
+                  as soldier, monk, priest, blaster, etc. These can jobs are
+                  simple and flexible and fit a lot of different fantasies and
+                  roles. They generally describe how a foe functions in combat,
+                  with the details and flavor left up to your - so you could
+                  make a """
+              , bold $ text "soldier"
+              , text
+                  """ that is an armored knight, or a soldier that is a giant
+                  ant."""
+              , newline
+              , newline
+              , bold
+                  $ text "Basic foes are the bread and butter of ICON's combat."
+              , text
+                  """ You can make an entire combat from basic foes with no
+                  issues. They are easier to run and can be flavored however you
+                  like."""
+              ]
+          , template: FactionTemplate
+              { description: text "None"
+              , traits: []
+              }
+          , mechanic: FactionMechanic
+              { name: Name ""
+              , description: text "None"
+              , encounter: []
+              , traits: []
+              , variants: []
+              }
           , keywords: []
           }
       ]
@@ -70,7 +106,7 @@ basic =
           { name: Name "Sledge"
           , colour: Name "Red"
           , class: Name "Heavy"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               "Hard hitting foe that inflicts stun with a heavy blow."
@@ -166,7 +202,7 @@ basic =
           { name: Name "Soldier"
           , colour: Name "Red"
           , class: Name "Heavy"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """Basic melee fighter, controls the flow of combat with deft
@@ -233,7 +269,7 @@ basic =
           { name: Name "Warrior"
           , colour: Name "Red"
           , class: Name "Heavy"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """Straightforward, hard hitting foe that attacks with sweeping,
@@ -311,7 +347,7 @@ basic =
           { name: Name "Dervish"
           , colour: Name "Yellow"
           , class: Name "Skirmisher"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text "A fighter that attacks in sweeping bursts."
           , traits: []
@@ -391,7 +427,7 @@ basic =
           { name: Name "Gunner"
           , colour: Name "Yellow"
           , class: Name "Skirmisher"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               "A mobile ranged attacker that hits multiple times."
@@ -487,7 +523,7 @@ basic =
           { name: Name "Skulk"
           , colour: Name "Yellow"
           , class: Name "Skirmisher"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               "A sneaky foe that hits hard against weakened foes."
@@ -563,7 +599,7 @@ basic =
           { name: Name "Priest"
           , colour: Name "Green"
           , class: Name "Leader"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               "Divinely infused foes with the power to shield allies from harm."
@@ -651,7 +687,7 @@ basic =
           { name: Name "Sergeant"
           , colour: Name "Green"
           , class: Name "Leader"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               "Martial leaders that are excellent at moving allies around."
@@ -727,7 +763,7 @@ basic =
           { name: Name "Justicar"
           , colour: Name "Blue"
           , class: Name "Artillery"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """A rare wright using the power of light aether to punish foes
@@ -833,7 +869,7 @@ basic =
           { name: Name "Pyromancer"
           , colour: Name "Blue"
           , class: Name "Artillery"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """A wright of pure fire aether, summoning it to eradicate their
@@ -924,7 +960,7 @@ basic =
           { name: Name "Scourer"
           , colour: Name "Blue"
           , class: Name "Artillery"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """A foe using water and fire aether together to create
@@ -1026,7 +1062,7 @@ basic =
           { name: Name "Archon"
           , colour: Name "Red"
           , class: Name "Heavy"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """Archons are armored, tough warriors that can be used to
@@ -1156,7 +1192,7 @@ basic =
           { name: Name "Rogue"
           , colour: Name "Yellow"
           , class: Name "Skirmisher"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """Rogues are quick witted and quick on their feet. They can
@@ -1252,7 +1288,7 @@ basic =
           { name: Name "Nocturnal"
           , colour: Name "Purple"
           , class: Name "Legend"
-          , faction: Nothing
+          , faction: Name "Basic"
           , chapter: I
           , description: text
               """The Nocturnal relies on extreme mobility and fear to strike
