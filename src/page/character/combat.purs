@@ -195,7 +195,14 @@ combatCharacterPage =
       HD.div
         [ css [ "flex", "flex-col", "grow", "gap-2" ] ]
         [ HD.div
-            [ css [ "flex", "items-center", "gap-x-2" ] ] $ join
+            [ css
+                [ "flex"
+                , "items-center"
+                , "gap-x-2"
+                , "border-b"
+                , "rounded"
+                ]
+            ] $ join
             [ char # foldMap \c -> pure $
                 HD.a
                   [ css S.button
@@ -227,12 +234,7 @@ combatCharacterPage =
                       hp = c ^. _currentHp
                     in
                       [ HD.input
-                          [ css
-                              [ "bg-stone-400"
-                              , "text-stone-800"
-                              , "dark:bg-stone-700"
-                              , "dark:text-stone-300"
-                              ]
+                          [ css S.input
                           , HP.type_ HP.InputNumber
                           , HP.min 0.0
                           , HP.max $ toNumber $ fromMaybe 0 max
@@ -259,12 +261,7 @@ combatCharacterPage =
                 , HD.div
                     [ css [ "flex" ] ] $ char # foldMap \c ->
                     [ HD.input
-                        [ css
-                            [ "bg-stone-400"
-                            , "text-stone-800"
-                            , "dark:bg-stone-700"
-                            , "dark:text-stone-300"
-                            ]
+                        [ css S.input
                         , HP.type_ HP.InputNumber
                         , HP.min 0.0
                         , HP.max 99.0
@@ -352,23 +349,28 @@ combatCharacterPage =
                 [ css
                     [ "grid"
                     , "grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]"
-                    , "gap-2"
+                    , "gap-x-4"
+                    , "gap-y-6"
                     ]
                 ]
                 $ trs
                 <#> \t ->
-                  HD.div []
+                  HD.div
+                    [ css S.surface ]
                     [ HD.div
-                        [ css [ "font-bold" ] ]
+                        [ css $ S.surfaceBar <> [ "font-bold" ] ]
                         [ HD.text $ t ^. _name <. _Newtype ]
                     , t # _desc #~ markup icon
                     ]
+
+            , hr
 
             , HD.div
                 [ css
                     [ "grid"
                     , "grid-cols-[repeat(auto-fit,minmax(100px,1fr))]"
-                    , "gap-2"
+                    , "gap-x-4"
+                    , "gap-y-6"
                     ]
                 ]
                 $ tls
@@ -388,11 +390,14 @@ combatCharacterPage =
                     , t # _desc #~ markup icon
                     ]
 
+            , hr
+
             , HD.div
                 [ css
                     [ "grid"
                     , "grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]"
-                    , "gap-2"
+                    , "gap-x-4"
+                    , "gap-y-6"
                     ]
                 ] $ join
                 [ [ HD.div
@@ -421,7 +426,7 @@ combatCharacterPage =
                 [ css
                     [ "grid"
                     , "grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))]"
-                    , "gap-x-2"
+                    , "gap-x-4"
                     , "gap-y-6"
                     ]
                 ]

@@ -50,6 +50,7 @@ import ToA.Data.Icon.Pc.Ability (Ability, _action, _resolve, _steps, _tags)
 import ToA.Component.Markup (markup)
 import ToA.Util.Html (css)
 import ToA.Util.Optic ((^::), (#~))
+import ToA.Util.Style as S
 
 printCost :: Action -> String
 printCost = case _ of
@@ -90,17 +91,9 @@ printTag = case _ of
 renderAbility :: ∀ w i. Icon -> Ability -> HD.HTML w i
 renderAbility icon@{ colours } a =
   HD.div
-    [ css [ "flex", "flex-col", "gap-y-1" ] ]
+    [ css $ S.surface <> [ "flex", "flex-col", "gap-y-1" ] ]
     [ HD.div
-        [ css
-            [ "flex"
-            , "justify-between"
-            , "bg-stone-400"
-            , "text-stone-800"
-            , "dark:bg-stone-700"
-            , "dark:text-stone-300"
-            ]
-        ]
+        [ css $ S.surfaceBar <> [ "flex", "justify-between" ] ]
         [ HD.h3
             [ css [ "text-white", "font-bold" ]
             , style $ fromMaybe (pure unit) $ backgroundColor <$> colours

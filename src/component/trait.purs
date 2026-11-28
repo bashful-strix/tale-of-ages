@@ -17,12 +17,14 @@ import ToA.Data.Icon.Trait (Trait)
 import ToA.Component.Markup (markup)
 import ToA.Util.Html (css)
 import ToA.Util.Optic ((#~))
+import ToA.Util.Style as S
 
 renderTrait :: ∀ w i. Icon -> Trait -> HD.HTML w i
 renderTrait icon trait =
-  HD.div []
+  HD.div
+    [ css S.surface ]
     [ HD.div
-        [ css [ "font-bold" ] ]
+        [ css $ S.surfaceBar <> [ "font-bold" ] ]
         [ HD.text $ trait ^. _name <<< _Newtype ]
     , trait # _desc #~ markup icon
     ]

@@ -153,7 +153,7 @@ viewEncounterPage =
                 ]
 
             , HD.button
-                [ css S.button
+                [ css S.buttonDanger
                 , HP.type_ HP.ButtonButton
                 , HE.onClick \_ -> DeleteEnc e
                 ]
@@ -195,6 +195,8 @@ viewEncounterPage =
                     , "sm:max-h-none"
                     , "overflow-y-auto"
                     , "gap-2"
+                    , "border-b"
+                    , "sm:border-none"
                     ]
                 ] $ join
                 [ [ HD.div
@@ -296,10 +298,6 @@ viewEncounterPage =
                         #~ foldMap (renderFoeSummary icon) enc
                     ]
                 ]
-
-            , HD.div
-                [ css [ "sm:hidden" ] ]
-                [ HD.hr [ css [ "my-1", "text-sky-800" ] ] ]
 
             , HD.div
                 [ css

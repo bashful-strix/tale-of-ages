@@ -71,6 +71,7 @@ import ToA.Data.Icon.Pc.Job (_limitBreak)
 
 import ToA.Component.Ability (renderAbility)
 import ToA.Component.Character (exportCharacter)
+import ToA.Component.Panel (tripanel)
 import ToA.Component.Talent (renderTalent)
 import ToA.Component.Trait (renderTrait)
 import ToA.Util.Html (css, hr)
@@ -159,7 +160,14 @@ viewCharacterPage =
       HD.div
         [ css [ "flex", "flex-col", "grow", "gap-2" ] ]
         [ HD.div
-            [ css [ "flex", "items-center", "gap-x-2" ] ] $ join
+            [ css
+                [ "flex"
+                , "items-center"
+                , "gap-x-2"
+                , "border-b"
+                , "rounded"
+                ]
+            ] $ join
             [ char # foldMap \c -> pure $
                 HD.a
                   [ css S.button
@@ -184,19 +192,7 @@ viewCharacterPage =
 
             , char # foldMap \c -> pure $
                 HD.a
-                  [ css
-                      [ "px-2"
-                      , "py-1"
-                      , "rounded"
-                      , "bg-stone-400"
-                      , "text-stone-800"
-                      , "dark:bg-stone-700"
-                      , "dark:text-stone-300"
-                      , "hover:bg-stone-500"
-                      , "focus:bg-stone-500"
-                      , "dark:hover:bg-stone-500"
-                      , "dark:focus:bg-stone-500"
-                      ]
+                  [ css S.button
                   , HP.href $ print routeCodec
                       (Characters $ Just $ EditChar $ c ^. _name)
                   , HE.onClick $ Navigate
@@ -206,37 +202,11 @@ viewCharacterPage =
                   [ HD.text "Edit" ]
 
             , char # foldMap \c -> pure $
-                HD.slot_
-                  (Proxy :: _ "export")
-                  unit
-                  ( exportCharacter
-                      []
-                      [ "px-2"
-                      , "py-1"
-                      , "rounded"
-                      , "bg-stone-400"
-                      , "text-stone-800"
-                      , "dark:bg-stone-700"
-                      , "dark:text-stone-300"
-                      , "hover:bg-stone-500"
-                      , "focus:bg-stone-500"
-                      , "dark:hover:bg-stone-500"
-                      , "dark:focus:bg-stone-500"
-                      ]
-                      c
-                  )
+                HD.slot_ (Proxy :: _ "export") unit (exportCharacter [] [] c)
                   unit
             ]
 
-        , HD.div
-            [ css
-                [ "flex"
-                , "flex-col"
-                , "sm:flex-row"
-                , "overflow-hidden"
-                , "gap-2"
-                ]
-            ]
+        , tripanel
             [ HD.div
                 [ css
                     [ "flex"
@@ -244,12 +214,9 @@ viewCharacterPage =
                     , "sm:min-w-48"
                     , "sm:max-w-56"
                     , "overflow-y-auto"
-                    , "p-2"
                     , "gap-2"
-                    , "border"
-                    , "border-solid"
-                    , "border-rounded-sm"
-                    , "border-sky-800"
+                    , "border-b"
+                    , "sm:border-none"
                     ]
                 ]
                 [ HD.div
@@ -260,17 +227,17 @@ viewCharacterPage =
                             backgroundColor
                             <$> colours
                             ^? traversed
-                              <<< filtered
+                              <. filtered
                                 ( preview _name >>> eq
-                                    (job ^? _Just <<< _colour)
+                                    (job ^? _Just <. _colour)
                                 )
-                              <<< _value
+                              <. _value
                         ]
-                        [ HD.text $ job ^. _Just <<< _name <<< _Newtype ]
+                        [ HD.text $ job ^. _Just <. _name <. _Newtype ]
 
                     , HD.div
                         [ css [ "w-max", "font-bold" ] ]
-                        [ HD.text $ cls ^. _Just <<< _name <<< _Newtype ]
+                        [ HD.text $ cls ^. _Just <. _name <. _Newtype ]
 
                     , hr
 
@@ -281,13 +248,13 @@ viewCharacterPage =
                             [ HD.text "Level " ]
                         , HD.span []
                             [ HD.text $ char
-                                ^. _Just <<< _build <<< _level <<< to show
+                                ^. _Just <. _build <. _level <. to show
                             ]
                         ]
 
                     , HD.div
                         [ css [ "w-max" ] ] $ char
-                        # (_Just <<< _build <<< _jobs <<< itraversed)
+                        # (_Just <. _build <. _jobs <. itraversed)
                             `ifoldMapOf` \n l -> pure $
                               HD.div []
                                 [ HD.span
@@ -334,8 +301,8 @@ viewCharacterPage =
                         ]
                     ]
                 ]
-
-            , HD.div
+            ]
+            [ HD.div
                 [ css [ "flex", "flex-3", "overflow-y-auto", "gap-2" ] ]
                 [ HD.div
                     [ css
@@ -352,40 +319,41 @@ viewCharacterPage =
                             , "flex"
                             , "flex-col"
                             , "lg:overflow-y-auto"
-                            , "p-2"
-                            , "gap-x-2"
-                            , "gap-y-4"
-                            , "border"
-                            , "border-solid"
-                            , "border-rounded-sm"
-                            , "border-sky-800"
+                            , "gap-2"
                             ]
                         ]
                         [ HD.div
                             [ css
                                 [ "grid"
                                 , "grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]"
-                                , "gap-2"
+                                , "gap-x-4"
+                                , "gap-y-6"
                                 ]
                             ]
                             $ trs
                             <#> renderTrait icon
 
+                        , hr
+
                         , HD.div
                             [ css
                                 [ "grid"
                                 , "grid-cols-[repeat(auto-fit,minmax(100px,1fr))]"
-                                , "gap-2"
+                                , "gap-x-4"
+                                , "gap-y-6"
                                 ]
                             ]
                             $ tls
                             <#> renderTalent icon
 
+                        , hr
+
                         , HD.div
                             [ css
                                 [ "grid"
                                 , "grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]"
-                                , "gap-2"
+                                , "gap-x-4"
+                                , "gap-y-6"
                                 ]
                             ] $ join
                             [ [ HD.div
@@ -419,24 +387,20 @@ viewCharacterPage =
                             ]
                         ]
 
-                    , HD.div
-                        [ css
-                            [ "flex-2"
-                            , "grid"
-                            , "grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))]"
-                            , "lg:overflow-y-auto"
-                            , "p-2"
-                            , "gap-x-2"
-                            , "gap-y-6"
-                            , "border"
-                            , "border-solid"
-                            , "border-rounded-sm"
-                            , "border-sky-800"
-                            ]
-                        ]
-                        $ abs
-                        <#> renderAbility icon
                     ]
                 ]
+            ]
+            [ HD.div
+                [ css
+                    [ "flex-2"
+                    , "grid"
+                    , "grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))]"
+                    , "lg:overflow-y-auto"
+                    , "gap-x-4"
+                    , "gap-y-6"
+                    ]
+                ]
+                $ abs
+                <#> renderAbility icon
             ]
         ]

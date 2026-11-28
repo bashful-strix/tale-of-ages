@@ -276,6 +276,8 @@ combatEncounterPage =
                     , "sm:max-h-none"
                     , "overflow-y-auto"
                     , "gap-2"
+                    , "border-b"
+                    , "sm:border-none"
                     ]
                 ] $ join
                 [ let
@@ -330,10 +332,6 @@ combatEncounterPage =
                         #@~ foldMap (renderFoeSummary icon statuses marks) enc
                     ]
                 ]
-
-            , HD.div
-                [ css [ "sm:hidden" ] ]
-                [ HD.hr [ css [ "my-1", "text-sky-800" ] ] ]
 
             , HD.div
                 [ css

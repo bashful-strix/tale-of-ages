@@ -47,7 +47,7 @@ import ToA.Data.Icon.Class (_class)
 import ToA.Data.Icon.Colour (_colour, _value)
 import ToA.Data.Icon.Description (_desc)
 import ToA.Data.Icon.Id (_id)
-import ToA.Data.Icon.Name (class Named, Name, _name)
+import ToA.Data.Icon.Name (class Named, _name)
 import ToA.Data.Icon.Sign (_sign)
 import ToA.Data.Icon.Trait (_trait)
 
@@ -76,6 +76,7 @@ import ToA.Component.Markup (markup, printMarkup)
 import ToA.Component.Panel (tripanel)
 import ToA.Util.Optic ((^::), (#~))
 import ToA.Util.Html (css, hr)
+import ToA.Util.Style as S
 
 viewName :: ∀ a. Named a => a -> String
 viewName = view (_name <<< _Newtype)
@@ -116,7 +117,7 @@ jobsPage =
     HD.div
       [ css [ "flex", "grow", "gap-2" ] ]
       [ HD.div
-          [ css 
+          [ css
               [ "flex"
               , "flex-col"
               , "shrink-0"
@@ -140,8 +141,7 @@ jobsPage =
                   , "items-center"
                   , "justify-items-center"
                   , "text-center"
-                  , "border-b"
-                  , "border-sky-900"
+                  , "cursor-pointer"
                   ]
               , HP.type_ HP.ButtonButton
               , HE.onClick \_ -> SetOpen (not open)
@@ -175,58 +175,54 @@ jobsPage =
                   []
               ]
           , case path of
-            NoJob -> [ HD.text "Nothing selected" ]
-            WithClass c ->
-              [ tripanel
-                  (renderClassDesc icon c)
-                  (renderClassPassives icon c)
-                  (renderClassAbilities icon c)
-              ]
+              NoJob -> [ HD.text "Nothing selected" ]
+              WithClass c ->
+                [ tripanel
+                    (renderClassDesc icon c)
+                    (renderClassPassives icon c)
+                    (renderClassAbilities icon c)
+                ]
 
-            WithSoul _ s ->
-              [ HD.div
-                  [ css
-                      [ "flex"
-                      , "grow"
-                      , "overflow-y-scroll"
-                      , "p-2"
-                      , "border"
-                      , "border-solid"
-                      , "border-rounded-sm"
-                      , "border-sky-800"
-                      ]
-                  ]
-                  $ renderSoul icon s
-              ]
+              WithSoul _ s ->
+                [ HD.div
+                    [ css
+                        [ "flex"
+                        , "grow"
+                        , "overflow-y-auto"
+                        , "px-2"
+                        ]
+                    ]
+                    $ renderSoul icon s
+                ]
 
-            WithJob _ _ j ->
-              [ tripanel
-                  (renderJobDesc icon j)
-                  (renderJobPassives icon j)
-                  (renderJobAbilities icon j)
-              ]
+              WithJob _ _ j ->
+                [ tripanel
+                    (renderJobDesc icon j)
+                    (renderJobPassives icon j)
+                    (renderJobAbilities icon j)
+                ]
           ]
       ]
 
-jobList :: ∀ w. Icon -> HD.HTML w Action
-jobList { classes, colours, jobs, souls } =
-  HD.ol
-    [ css
-        [ "flex"
-        , "flex-col"
-        , "overflow-x-hidden"
-        , "overflow-y-auto"
-        , "scrollbar-none"
-        , "text-nowrap"
-        , "text-black"
-        ]
-    ]
-    $ classes <#> \c ->
+  jobList { classes, colours, jobs, souls } =
+    HD.ol
+      [ css
+          [ "flex"
+          , "flex-col"
+          , "overflow-x-hidden"
+          , "overflow-y-auto"
+          , "scrollbar-none"
+          , "text-nowrap"
+          , "text-black"
+          ]
+      ]
+      $ classes
+      <#> \c ->
         let
           col = colours
             ^? traversed
-              <<< filtered (_name `elemOf` (c ^. _colour))
-              <<< _value
+              <. filtered (_name `elemOf` (c ^. _colour))
+              <. _value
         in
           HD.li
             [ style $ fromMaybe (pure unit) $ backgroundColor <$> col
@@ -237,20 +233,23 @@ jobList { classes, colours, jobs, souls } =
                     , "gap-x-2"
                     , "items-center"
                     , "hover:backdrop-brightness-80"
+                    , "focus:backdrop-brightness-80"
                     ]
                 , HE.onClick $ Navigate (Jobs $ WithClass (c ^. _name)) <<< pure
                 ]
                 [ HD.span
-                    [ css [ "shrink-0", "size-8", c ^. _sign <<< _Newtype ] ]
+                    [ css [ "shrink-0", "size-8", c ^. _sign <. _Newtype ] ]
                     []
                 , HD.span [ css [ "grow" ] ] [ HD.text $ viewName c ]
                 ]
 
-            , HD.ol [] $
-                filter (_class `elemOf` (c ^. _name)) souls <#> \s ->
+            , HD.ol []
+                $ filter (_class `elemOf` (c ^. _name)) souls
+                <#> \s ->
                   HD.li
-                    [ style $ fromMaybe (pure unit) $
-                          (backgroundColor <<< lighten 0.2) <$> col
+                    [ style $ fromMaybe (pure unit)
+                        $ (backgroundColor <<< lighten 0.2)
+                        <$> col
                     ]
                     [ HD.div
                         [ css
@@ -258,27 +257,31 @@ jobList { classes, colours, jobs, souls } =
                             , "gap-x-2"
                             , "items-center"
                             , "hover:backdrop-brightness-80"
+                            , "focus:backdrop-brightness-80"
                             ]
-                        , HE.onClick $ Navigate
-                            (Jobs $ WithSoul (c ^. _name) (s ^. _name))
+                        , HE.onClick
+                            $ Navigate
+                                (Jobs $ WithSoul (c ^. _name) (s ^. _name))
                             <<< pure
                         ]
                         [ HD.span
                             [ css
                                 [ "shrink-0"
                                 , "size-8"
-                                , s ^. _sign <<< _Newtype
+                                , s ^. _sign <. _Newtype
                                 ]
                             ]
                             []
                         , HD.span [ css [ "grow" ] ] [ HD.text $ viewName s ]
                         ]
 
-                    , HD.ol [] $
-                        filter (_soul `elemOf` (s ^. _name)) jobs <#> \j ->
+                    , HD.ol []
+                        $ filter (_soul `elemOf` (s ^. _name)) jobs
+                        <#> \j ->
                           HD.li
-                            [ style $ fromMaybe (pure unit) $
-                                (backgroundColor <<< lighten 0.4) <$> col
+                            [ style $ fromMaybe (pure unit)
+                                $ (backgroundColor <<< lighten 0.4)
+                                <$> col
                             ]
                             [ HD.div
                                 [ css
@@ -286,19 +289,22 @@ jobList { classes, colours, jobs, souls } =
                                     , "gap-x-2"
                                     , "items-center"
                                     , "hover:backdrop-brightness-80"
+                                    , "focus:backdrop-brightness-80"
                                     ]
-                                , HE.onClick $ Navigate
-                                    ( Jobs $ WithJob
-                                        (c ^. _name)
-                                        (s ^. _name)
-                                        (j ^. _name)
-                                    ) <<< pure
+                                , HE.onClick
+                                    $ Navigate
+                                        ( Jobs $ WithJob
+                                            (c ^. _name)
+                                            (s ^. _name)
+                                            (j ^. _name)
+                                        )
+                                    <<< pure
                                 ]
                                 [ HD.span
                                     [ css
                                         [ "shrink-0"
                                         , "size-8"
-                                        , j ^. _sign <<< _Newtype
+                                        , j ^. _sign <. _Newtype
                                         ]
                                     ]
                                     []
@@ -309,278 +315,290 @@ jobList { classes, colours, jobs, souls } =
                     ]
             ]
 
-renderClassDesc :: ∀ w i. Icon -> Name -> Array (HD.HTML w i)
-renderClassDesc icon@{ classes, colours, keywords } name =
-  classes # traversed <<< filtered (has (_name <<< only name)) #~ \c ->
-    [ HD.div
-        [ css [ "flex", "flex-col", "gap-2" ] ]
-        [ HD.h3
-            [ css
-                [ "flex"
-                , "gap-x-2"
-                , "items-center"
-                , "justify-between"
-                , "px-2"
-                , "text-white"
-                , "font-bold"
-                ]
-            , style $ fromMaybe (pure unit) $
-                backgroundColor <$> colours
+  renderClassDesc icon@{ classes, colours, keywords } name =
+    classes # traversed <. filtered (has (_name <. only name)) #~ \c ->
+      [ HD.div
+          [ css [ "flex", "flex-col", "gap-2" ] ]
+          [ HD.h3
+              [ css
+                  [ "flex"
+                  , "gap-x-2"
+                  , "items-center"
+                  , "justify-between"
+                  , "px-2"
+                  , "text-white"
+                  , "font-bold"
+                  ]
+              , style $ fromMaybe (pure unit)
+                  $ backgroundColor
+                  <$> colours
                   ^? traversed
-                    <<< filtered (view _name >>> eq (c ^. _colour))
-                    <<< _value
-            ]
-            [ HD.text $ viewName c
-            , HD.span [ css [ "size-8", c ^. _sign <<< _Newtype ] ] []
-            ]
-        , HD.h4 [ css [ "italic" ] ] [ c # _tagline #~ markup icon ]
-        ]
+                    <. filtered (view _name >>> eq (c ^. _colour))
+                    <. _value
+              ]
+              [ HD.text $ viewName c
+              , HD.span [ css [ "size-8", c ^. _sign <. _Newtype ] ] []
+              ]
+          , HD.h4 [ css [ "italic" ] ] [ c # _tagline #~ markup icon ]
+          ]
 
-    , hr
+      , hr
 
-    , HD.div
-        [ css [ "flex", "flex-col", "gap-2" ] ]
-        [ HD.div []
-            [ HD.h3
-                [ css [ "font-bold" ] ]
-                [ HD.text "Strengths: " ]
-            , c # _strengths #~ markup icon
-            ]
+      , HD.div
+          [ css [ "flex", "flex-col", "gap-2" ] ]
+          [ HD.div []
+              [ HD.h3
+                  [ css [ "font-bold" ] ]
+                  [ HD.text "Strengths: " ]
+              , c # _strengths #~ markup icon
+              ]
 
-        , HD.div []
-            [ HD.h3
-                [ css [ "font-bold" ] ]
-                [ HD.text "Weaknesses: " ]
-            , c # _weaknesses #~ markup icon
-            ]
+          , HD.div []
+              [ HD.h3
+                  [ css [ "font-bold" ] ]
+                  [ HD.text "Weaknesses: " ]
+              , c # _weaknesses #~ markup icon
+              ]
 
-        , HD.div []
-            [ HD.span
-                [ css [ "font-bold" ] ]
-                [ HD.text "Complexity: " ]
-            , c # _complexity #~ markup icon
-            ]
-        ]
+          , HD.div []
+              [ HD.span
+                  [ css [ "font-bold" ] ]
+                  [ HD.text "Complexity: " ]
+              , c # _complexity #~ markup icon
+              ]
+          ]
 
-    , hr
+      , hr
 
-    , HD.p [ css [ "italic" ] ] [ c # _desc #~ markup icon ]
+      , HD.p [ css [ "italic" ] ] [ c # _desc #~ markup icon ]
 
-    , hr
+      , hr
 
-    , HD.div []
-        [ HD.h3 [ css [ "font-bold" ] ] [ HD.text "Keywords" ]
-        , HD.div []
-            [ HD.ol [] $
-                keywords
+      , HD.div []
+          [ HD.h3 [ css [ "font-bold" ] ] [ HD.text "Keywords" ]
+          , HD.div []
+              [ HD.ol []
+                  $ keywords
                   ^:: traversed
-                  <<< filtered (view (_name <<< to (elem ~$ (c ^. _keywords))))
-                  <<< to \k ->
+                  <. filtered (view (_name <. to (elem ~$ (c ^. _keywords))))
+                  <. to \k ->
                     HD.li
                       [ HP.title $ printMarkup $ k ^. _desc
                       , css [ "italic", "underline" ]
                       ]
-                      [ HD.text $ k ^. _name <<< _Newtype ]
-            ]
-        ]
-    ]
-
-renderClassPassives :: ∀ w i. Icon -> Name -> Array (HD.HTML w i)
-renderClassPassives icon@{ abilities, classes, traits } name =
-  classes # traversed <<< filtered (has (_name <<< only name)) #~ \c ->
-    [ HD.div []
-        [ HD.div []
-            [ HD.span
-                [ css [ "font-bold" ] ]
-                [ HD.text "HP: " ]
-            , HD.text
-                $ (c ^. _hp <<< to show)
-                    <> " (25% HP: "
-                    <> (c ^. _hp <<< to (_ / 4) <<< to show)
-                    <> ")"
-            ]
-
-        , HD.div []
-            [ HD.span
-                [ css [ "font-bold" ] ]
-                [ HD.text "Defense: " ]
-            , HD.text $ c ^. _defense <<< to show
-            ]
-
-        , HD.div []
-            [ HD.span
-                [ css [ "font-bold" ] ]
-                [ HD.text "Free Move: " ]
-            , HD.text $ c ^. _move <<< to show
-            ]
-        ]
-
-    , HD.div []
-        [ HD.h3
-            [ css [ "font-bold" ] ]
-            [ HD.text $ c ^. _trait <<< _Newtype ]
-        , HD.div [] $
-            traits #
-              traversed <<< filtered (_name `elemOf` (c ^. _trait)) <<< _desc
-                #~ pure <<< markup icon
-        ]
-
-    , HD.div []
-        [ HD.div [ css [ "font-bold" ] ] [ HD.text "Basic Attack" ]
-        , HD.div [] $
-            abilities
-              # traversed <<< filtered (view _name >>> eq (c ^. _basic))
-                  #~ pure <<< renderAbility icon
-        ]
-    ]
-
-renderClassAbilities :: ∀ w i. Icon -> Name -> Array (HD.HTML w i)
-renderClassAbilities icon@{ abilities, classes } name =
-  classes # traversed <<< filtered (has (_name <<< only name)) <<< _apprentice
-    #~ \as ->
-      [ HD.div
-          [ css
-              [ "grid"
-              , "grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))]"
-              , "gap-x-2"
-              , "gap-y-6"
+                      [ HD.text $ k ^. _name <. _Newtype ]
               ]
-          ] $
-          abilities
-            ^:: traversed
-            <<< filtered (view _name >>> (elem ~$ as))
-            <<< to (renderAbility icon)
+          ]
       ]
 
-renderSoul :: ∀ w i. Icon -> Name -> Array (HD.HTML w i)
-renderSoul icon@{ colours, jobs, souls } name =
-  souls # traversed <<< filtered (has (_name <<< only name)) #~ \s ->
-    [ HD.div
-        [ css
-            [ "w-full"
-            , "flex"
-            , "flex-col"
-            , "items-center"
-            , "justify-center-safe"
-            , "gap-4"
-            ]
-        ]
-        [ HD.div
-            [ css [ "flex", "flex-col", "items-center", "gap-2" ] ]
-            [ HD.h3 []
-                [ HD.span
-                    [ css
-                        [ "flex"
-                        , "gap-x-2"
-                        , "items-center"
-                        , "justify-between"
-                        , "px-2"
-                        , "text-white"
-                        , "font-bold"
-                        ]
-                    , style $ fromMaybe (pure unit) $
-                        (backgroundColor <<< lighten 0.2) <$> colours
-                          ^? traversed
-                            <<< filtered (view _name >>> eq (s ^. _colour))
-                            <<< _value
-                    ]
-                    [ HD.text $ viewName s
-                    , HD.span [ css [ "size-8", s ^. _sign <<< _Newtype ] ] []
-                    ]
-                ]
-            , HD.h4
-                [ css [ "flex", "flex-col", "items-center", "italic" ] ]
-                [ s # _desc #~ markup icon ]
-            ]
+  renderClassPassives icon@{ abilities, classes, traits } name =
+    classes # traversed <. filtered (has (_name <. only name)) #~ \c ->
+      [ HD.div []
+          [ HD.div []
+              [ HD.span
+                  [ css [ "font-bold" ] ]
+                  [ HD.text "HP: " ]
+              , HD.text
+                  $ (c ^. _hp <. to show)
+                  <> " (25% HP: "
+                  <> (c ^. _hp <. to (_ / 4) <. to show)
+                  <> ")"
+              ]
 
-        , HD.ul
-            [ css [ "flex", "flex-col", "md:flex-row", "gap-x-2", "gap-y-6" ] ] $
-            jobs
+          , HD.div []
+              [ HD.span
+                  [ css [ "font-bold" ] ]
+                  [ HD.text "Defense: " ]
+              , HD.text $ c ^. _defense <. to show
+              ]
+
+          , HD.div []
+              [ HD.span
+                  [ css [ "font-bold" ] ]
+                  [ HD.text "Free Move: " ]
+              , HD.text $ c ^. _move <. to show
+              ]
+          ]
+
+      , hr
+
+      , HD.div
+          [ css S.surface ]
+          [ HD.h3
+              [ css $ S.surfaceBar <> [ "font-bold" ] ]
+              [ HD.text $ c ^. _trait <. _Newtype ]
+          , HD.div []
+              $ traits
+              # traversed
+              <. filtered (_name `elemOf` (c ^. _trait))
+              <. _desc
+              #~ pure
+              <<< markup icon
+          ]
+
+      , hr
+
+      , HD.div []
+          [ HD.div [ css [ "font-bold" ] ] [ HD.text "Basic Attack" ]
+          , HD.div []
+              $ abilities
+              # traversed
+              <. filtered (view _name >>> eq (c ^. _basic))
+              #~ pure
+              <<< renderAbility icon
+          ]
+      ]
+
+  renderClassAbilities icon@{ abilities, classes } name =
+    classes # traversed <. filtered (has (_name <. only name)) <. _apprentice
+      #~ \as ->
+        [ HD.div
+            [ css
+                [ "grid"
+                , "grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))]"
+                , "gap-x-4"
+                , "gap-y-6"
+                ]
+            ]
+            $ abilities
+            ^:: traversed
+            <. filtered (view _name >>> (elem ~$ as))
+            <. to (renderAbility icon)
+        ]
+
+  renderSoul icon@{ colours, jobs, souls } name =
+    souls # traversed <. filtered (has (_name <. only name)) #~ \s ->
+      [ HD.div
+          [ css
+              [ "w-full"
+              , "flex"
+              , "flex-col"
+              , "items-center"
+              , "justify-center-safe"
+              , "gap-4"
+              ]
+          ]
+          [ HD.div
+              [ css [ "flex", "flex-col", "items-center", "gap-2" ] ]
+              [ HD.h3 []
+                  [ HD.span
+                      [ css
+                          [ "flex"
+                          , "gap-x-2"
+                          , "items-center"
+                          , "justify-between"
+                          , "px-2"
+                          , "text-white"
+                          , "font-bold"
+                          ]
+                      , style $ fromMaybe (pure unit)
+                          $ (backgroundColor <<< lighten 0.2)
+                          <$> colours
+                          ^? traversed
+                            <. filtered (view _name >>> eq (s ^. _colour))
+                            <. _value
+                      ]
+                      [ HD.text $ viewName s
+                      , HD.span [ css [ "size-8", s ^. _sign <. _Newtype ] ] []
+                      ]
+                  ]
+              , HD.h4
+                  [ css [ "flex", "flex-col", "items-center", "italic" ] ]
+                  [ s # _desc #~ markup icon ]
+              ]
+
+          , HD.ul
+              [ css [ "flex", "flex-col", "md:flex-row", "gap-x-2", "gap-y-6" ]
+              ]
+              $ jobs
               ^:: traversed
-              <<< filtered (has (_soul <<< only name))
-              <<< to \j ->
+              <. filtered (has (_soul <. only name))
+              <. to \j ->
                 HD.li
-                  [ css [ "flex-1", "flex", "flex-col" ] ]
+                  [ css $ S.surface <> [ "flex-1", "flex", "flex-col" ] ]
                   [ HD.h5
-                      [ css [ "font-bold" ] ]
-                      [ HD.text $ j ^. _name <<< _Newtype ]
+                      [ css $ S.surfaceBar <> [ "font-bold" ] ]
+                      [ HD.text $ j ^. _name <. _Newtype ]
                   , HD.div
                       [ css [ "italic" ] ]
                       [ j # _desc #~ markup icon ]
                   ]
-        ]
-    ]
+          ]
+      ]
 
-renderJobDesc :: ∀ w i. Icon -> Name -> Array (HD.HTML w i)
-renderJobDesc icon@{ colours, jobs } name =
-  jobs # traversed <<< filtered (has (_name <<< only name)) #~ \j ->
-    [ HD.h3
-        [ css
-            [ "flex"
-            , "gap-x-2"
-            , "items-center"
-            , "justify-between"
-            , "px-2"
-            , "text-black"
-            , "font-bold"
-            ]
-        , style $ fromMaybe (pure unit) $
-            (backgroundColor <<< lighten 0.4) <$> colours
+  renderJobDesc icon@{ colours, jobs } name =
+    jobs # traversed <. filtered (has (_name <. only name)) #~ \j ->
+      [ HD.h3
+          [ css
+              [ "flex"
+              , "gap-x-2"
+              , "items-center"
+              , "justify-between"
+              , "px-2"
+              , "text-black"
+              , "font-bold"
+              ]
+          , style $ fromMaybe (pure unit)
+              $ (backgroundColor <<< lighten 0.4)
+              <$> colours
               ^? traversed
-                <<< filtered (view _name >>> eq (j ^. _colour))
-                <<< _value
-        ]
-        [ HD.text $ viewName j
-        , HD.span [ css [ "size-8", j ^. _sign <<< _Newtype ] ] []
-        ]
+                <. filtered (view _name >>> eq (j ^. _colour))
+                <. _value
+          ]
+          [ HD.text $ viewName j
+          , HD.span [ css [ "size-8", j ^. _sign <. _Newtype ] ] []
+          ]
 
-    , HD.h4
-        [ css [ "italic" ] ]
-        [ HD.text $ (j ^. _soul <<< _Newtype) <> " Soul" ]
+      , HD.h4
+          [ css [ "italic" ] ]
+          [ HD.text $ (j ^. _soul <. _Newtype) <> " Soul" ]
 
-    , hr
+      , hr
 
-    , HD.div
-        [ css [ "italic" ] ]
-        [ j # _desc #~ markup icon ]
-    ]
+      , HD.div
+          [ css [ "italic" ] ]
+          [ j # _desc #~ markup icon ]
+      ]
 
-renderJobPassives :: ∀ w i. Icon -> Name -> Array (HD.HTML w i)
-renderJobPassives icon@{ abilities, colours, jobs, talents, traits } name =
-  jobs # traversed <<< filtered (has (_name <<< only name)) #~ \j ->
-    [ HD.div
-        [ css [ "flex", "flex-col" ] ]
-        [ HD.h3
-            [ css [ "font-bold" ] ]
-            [ HD.text $ j ^. _trait <<< _Newtype ]
-        , HD.div []
-            $ traits #
-                traversed <<< filtered (_name `elemOf` (j ^. _trait))
-                  #~ \t -> join
-                    [ [ markup icon $ t ^. _desc ]
-                    , t # _inset #~ pure <<< renderInset icon
-                    ]
-        ]
+  renderJobPassives icon@{ abilities, colours, jobs, talents, traits } name =
+    jobs # traversed <. filtered (has (_name <. only name)) #~ \j ->
+      [ HD.div
+          [ css $ S.surface <> [ "flex", "flex-col" ] ]
+          [ HD.h3
+              [ css $ S.surfaceBar <> [ "font-bold" ] ]
+              [ HD.text $ j ^. _trait <. _Newtype ]
+          , HD.div []
+              $ traits
+              # traversed
+              <. filtered (_name `elemOf` (j ^. _trait))
+              #~ \t -> join
+                [ [ markup icon $ t ^. _desc ]
+                , t # _inset #~ pure <<< renderInset icon
+                ]
+          ]
 
-    , HD.div
-        [ css [ "flex", "flex-col" ] ]
-        [ HD.h3 [ css [ "font-bold" ] ] [ HD.text "Talents" ]
-        , HD.div []
-            [ HD.ul [] $
-                talents
+      , hr
+
+      , HD.div
+          [ css [ "flex", "flex-col" ] ]
+          [ HD.h3 [ css [ "font-bold" ] ] [ HD.text "Talents" ]
+          , HD.div []
+              [ HD.ul []
+                  $ talents
                   ^:: traversed
-                  <<< filtered
-                    (view (_id <<< to (elem ~$ (j ^:: _talents <<< traversed))))
-                  <<< to \t ->
+                  <. filtered
+                    (view (_id <. to (elem ~$ (j ^:: _talents <. traversed))))
+                  <. to \t ->
                     HD.li []
                       [ HD.div
                           [ css [ "font-bold" ]
-                          , style $ fromMaybe (pure unit) $
-                                color <$> colours
-                                  ^? traversed
-                                    <<< filtered
-                                      (view _name >>> eq (t ^. _colour))
-                                    <<< _value
+                          , style $ fromMaybe (pure unit)
+                              $ color
+                              <$> colours
+                              ^? traversed
+                                <. filtered
+                                  (view _name >>> eq (t ^. _colour))
+                                <. _value
                           ]
                           [ HD.text $ viewName t ]
                       , HD.div [] $ join
@@ -588,56 +606,63 @@ renderJobPassives icon@{ abilities, colours, jobs, talents, traits } name =
                           , t # _inset #~ pure <<< renderInset icon
                           ]
                       ]
-            ]
-        ]
-    ]
-    <> (abilities # traversed <<< filtered (view _name >>> eq (j ^. _limitBreak))
-        #~ pure <<< renderAbility icon)
+              ]
+          ]
 
-renderJobAbilities :: ∀ w i. Icon -> Name -> Array (HD.HTML w i)
-renderJobAbilities icon@{ abilities, jobs } name =
-  jobs # traversed <<< filtered (has (_name <<< only name)) <<< _abilities #~
-    \as ->
-      let
-        lvlAbs ch =
-          [ HD.h3 [ css [ "font-bold" ] ] [ HD.text $ show ch ]
-          , HD.div
-              [ css
-                  [ "w-full"
-                  , "flex"
-                  , "flex-row"
-                  , "flex-wrap"
-                  , "gap-x-2"
-                  , "gap-y-6"
-                  ]
-              ] $
-              abilities
+      , hr
+      ]
+        <>
+          ( abilities # traversed
+              <. filtered (view _name >>> eq (j ^. _limitBreak))
+              #~ pure
+              <<< renderAbility icon
+          )
+
+  renderJobAbilities icon@{ abilities, jobs } name =
+    jobs # traversed <. filtered (has (_name <. only name)) <. _abilities #~
+      \as ->
+        let
+          lvlAbs ch =
+            [ HD.h3 [ css [ "font-bold" ] ] [ HD.text $ show ch ]
+            , HD.div
+                [ css
+                    [ "w-full"
+                    , "flex"
+                    , "flex-row"
+                    , "flex-wrap"
+                    , "gap-x-4"
+                    , "gap-y-6"
+                    ]
+                ]
+                $ abilities
                 ^:: traversed
-                <<< filtered
+                <. filtered
                   ( view _name >>>
                       ( elem ~$
                           ( as ^:: traversed
-                              <<< filtered (has (_1 <<< only ch))
-                              <<< _2
+                              <. filtered (has (_1 <. only ch))
+                              <. _2
                           )
                       )
                   )
-                <<< to \a ->
+                <. to \a ->
                   HD.div
                     [ css [ "flex-1", "min-w-[250px]" ] ]
                     [ renderAbility icon a ]
-          ]
-      in
-        [ HD.div
-            [ css
-                [ "flex"
-                , "flex-col"
-                , "flex-wrap"
-                , "w-full"
-                , "gap-y-6"
-                , "items-center"
-                , "justify-items-center"
-                ]
             ]
-            $ lvlAbs I <> lvlAbs II <> lvlAbs IV
-        ]
+        in
+          [ HD.div
+              [ css
+                  [ "flex"
+                  , "flex-col"
+                  , "flex-wrap"
+                  , "w-full"
+                  , "gap-y-6"
+                  , "items-center"
+                  , "justify-items-center"
+                  ]
+              ]
+              $ lvlAbs I
+              <> lvlAbs II
+              <> lvlAbs IV
+          ]

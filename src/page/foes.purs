@@ -239,8 +239,8 @@ foesPage =
         let
           col = colours
             ^? traversed
-              <<< filtered (_name `elemOf` (fa ^. _colour))
-              <<< _value
+              <. filtered (_name `elemOf` (fa ^. _colour))
+              <. _value
         in
           HD.li
             [ style $ fromMaybe (pure unit) $ backgroundColor <$> col ]
@@ -262,7 +262,7 @@ foesPage =
                     [ css
                         [ "shrink-0"
                         , "size-8"
-                        , fa ^. _sign <<< _Newtype
+                        , fa ^. _sign <. _Newtype
                         ]
                     ]
                     []
@@ -296,7 +296,7 @@ foesPage =
                                 [ css
                                     [ "size-8"
                                     , guard (not open) "split-left"
-                                    , fa ^. _sign <<< _Newtype
+                                    , fa ^. _sign <. _Newtype
                                     ]
                                 ]
                                 []
@@ -458,7 +458,7 @@ foesPage =
       ]
 
   renderFaction icon@{ factions, keywords } name =
-    factions # traversed <<< filtered (has (_name <<< only name)) #~ \fa ->
+    factions # traversed <. filtered (has (_name <. only name)) #~ \fa ->
       [ HD.div
           [ css [ "flex", "flex-col", "gap-2" ] ]
           [ HD.h3
@@ -473,7 +473,7 @@ foesPage =
                   ]
               ]
               [ HD.text $ viewName fa
-              , HD.span [ css [ "size-8", fa ^. _sign <<< _Newtype ] ] []
+              , HD.span [ css [ "size-8", fa ^. _sign <. _Newtype ] ] []
               ]
           ]
 
@@ -497,14 +497,14 @@ foesPage =
                       [ HD.ol []
                           $ keywords
                           ^:: traversed
-                          <<< filtered
-                            (view (_name <<< to (elem ~$ (fa ^. _keywords))))
-                          <<< to \k ->
+                          <. filtered
+                            (view (_name <. to (elem ~$ (fa ^. _keywords))))
+                          <. to \k ->
                             HD.li
                               [ HP.title $ printMarkup $ k ^. _desc
                               , css [ "italic", "underline" ]
                               ]
-                              [ HD.text $ k ^. _name <<< _Newtype ]
+                              [ HD.text $ k ^. _name <. _Newtype ]
                       ]
                   ]
               ]

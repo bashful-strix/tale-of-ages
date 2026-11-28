@@ -4,7 +4,7 @@ module ToA.Component.Panel
 
 import Halogen.HTML as HD
 
-import ToA.Util.Html (css)
+import ToA.Util.Html (css, hr)
 
 tripanel
   :: ∀ w i
@@ -21,7 +21,8 @@ tripanel side a b =
         , "h-full"
         , "w-full"
         , "overflow-hidden"
-        , "gap-2"
+        , "gap-x-4"
+        , "gap-y-2"
         ]
     ]
     [ HD.div
@@ -32,48 +33,45 @@ tripanel side a b =
             , "sm:min-w-48"
             , "sm:max-w-56"
             , "overflow-y-auto"
-            , "p-2"
             , "gap-2"
-            , "border"
-            , "border-solid"
-            , "border-rounded-sm"
-            , "border-sky-800"
+            , "border-b"
+            , "sm:border-none"
             ]
         ]
         side
 
     , HD.div
-        [ css [ "flex", "flex-3", "overflow-y-auto", "gap-2" ] ]
+        [ css [ "flex", "flex-3", "overflow-y-auto", "gap-x-4", "gap-y-2" ] ]
         [ HD.div
-            [ css [ "flex", "flex-col", "lg:flex-row", "grow", "gap-2" ] ]
+            [ css
+                [ "flex"
+                , "flex-col"
+                , "lg:flex-row"
+                , "grow"
+                , "gap-x-4"
+                , "gap-y-2"
+                ]
+            ]
             [ HD.div
                 [ css
                     [ "flex-1"
                     , "flex"
                     , "flex-col"
                     , "lg:overflow-y-auto"
-                    , "p-2"
-                    , "gap-x-2"
-                    , "gap-y-4"
-                    , "border"
-                    , "border-solid"
-                    , "border-rounded-sm"
-                    , "border-sky-800"
+                    , "gap-x-4"
+                    , "gap-y-2"
                     ]
                 ]
                 a
+
+            , HD.div [ css [ "lg:hidden" ] ] [ hr ]
 
             , HD.div
                 [ css
                     [ "flex-2"
                     , "lg:overflow-y-auto"
-                    , "p-2"
                     , "gap-x-2"
                     , "gap-y-6"
-                    , "border"
-                    , "border-solid"
-                    , "border-rounded-sm"
-                    , "border-sky-800"
                     ]
                 ]
                 b
